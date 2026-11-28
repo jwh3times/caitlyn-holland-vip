@@ -105,6 +105,12 @@ remove the root dependency from `package.json`, remove its root lockfile entry, 
 prune the now-unreachable package records from `package-lock.json`. The count is a snapshot of
 the 2026-08-12 dependency graph and should be rechecked when the native rule lands.
 
+_Amended 2026-11-28:_ issue #250 refreshed this tree to clear GHSA-g3hv-75wg-m249: the ESLint peer
+is now 10.16.0, its `minimatch` 11.0.9, and its cache support moved to `file-entry-cache` 11 and
+`flat-cache` 6, which bring in the `cacheable`, `keyv` and `hookified` packages. The same dry run
+against that lockfile now predicts removal of **92 installed package records**, every one of them
+in the tree described above. The decision is unchanged.
+
 ## Revisit trigger
 
 Reopen the implementation when all three are true:
