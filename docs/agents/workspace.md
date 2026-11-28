@@ -24,5 +24,5 @@ none
 ## Generated-config check
 
 `npm run sync:agents:check && node scripts/check-skills.mjs` (the generated-config steps of the
-required **AI Config Parity** check, which runs three more), regenerated with `npm run sync:agents` — always: it is quick, and it also catches an orphaned
-mirror.
+required **AI Config Parity** check, not all of it), regenerated with `npm run sync:agents` —
+always: it is quick, and it also catches an orphaned mirror.
