@@ -183,9 +183,10 @@ also **prunes** mirrors whose source is gone (in both generated trees), so delet
 [Shared skills](#shared-skills)), `.agents/skills/` and the generated trees are in `.prettierignore`
 so formatting cannot drift them.
 The one exception is [.codex/config.toml](.codex/config.toml) — hand-authored Codex
-configuration with no generating source, safe to edit directly. The `AI Config Parity` CI job
-runs `npm run sync:agents:check` and `node scripts/check-skills.mjs`, and fails if any mirror differs from what
-is committed or any installed skill from its lock.
+configuration with no generating source, safe to edit directly. Two of the `AI Config Parity` CI
+job's steps ([CI/CD](#cicd) lists them all) guard the generated trees: `npm run sync:agents:check`
+fails if any mirror differs from what is committed, and `node scripts/check-skills.mjs` if any
+installed skill differs from its lock.
 
 ### Next.js agent rules — auto-generation is off
 
@@ -201,8 +202,9 @@ Do not remove the flag, and do not commit the block if you see it — restore th
 
 Note what the opt-out does **not** touch: `npm run sync:agents` and the `AI Config Parity` CI
 job cover `.agents/`, `.claude/skills/`, `.codex/agents/` and the marked `shared:` blocks here.
-Neither reads the rest of `AGENTS.md`, so the block was never a parity failure — only a dirty working
-tree.
+Beyond those blocks and their markers, the job reads the rest of `AGENTS.md` only in its docs
+check, for its local links, anchors and headings, never for its prose. So the block could fail the job only by adding a broken link, and in
+practice it was never a parity failure — only a dirty working tree.
 
 The block's actual advice is worth keeping, so it lives here by hand instead:
 
