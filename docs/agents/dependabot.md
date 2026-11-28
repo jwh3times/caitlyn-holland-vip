@@ -61,8 +61,7 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   `next build`; `benchmarks/hash-csp.mjs` (`npm run benchmark:csp`), which drives Playwright's
   browsers and `jsdom`.
 - `vitest.config.ts`, `vitest.setup.ts`, `playwright.config.ts`, `tsconfig.json`, `.prettierrc`.
-- `package.json`: `devEngines`, and `overrides.compression`, which holds `serve`'s `compression` at
-  `1.8.2` until a `serve` release depends on `compression >= 1.8.2` (`AGENTS.md`).
+- `package.json`: `devEngines`.
 - Source: `app/`, `components/`, `lib/`.
 
 ## Grounding facts
