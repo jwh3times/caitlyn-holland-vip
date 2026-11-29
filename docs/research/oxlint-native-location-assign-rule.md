@@ -138,3 +138,10 @@ Reopen the implementation when all three are true:
   [oxc-project/oxc#26301](https://github.com/oxc-project/oxc/pull/26301), "feat(linter): implement
   nextjs/no-location-assign-relative-destination", was opened on 2026-09-03 by this repository's
   owner (`jwh3times`). It is still open, with merge conflicts and no reviews.
+- **2026-11-28** — still absent. `oxlint@1.95.0` is both the latest published release and this
+  repository's pin, and the native rule directory on `main` has no location rule. oxc-project/oxc#26301
+  has no merge conflicts now but still has no reviews, and its CI has never run. All 72 workflow
+  runs on its branch, including every workflow on the current head, are `action_required`: Oxc
+  requires a maintainer to approve CI on a fork pull request before it runs. The 18 runs from
+  2026-10-13 to 10-26 that are marked failed executed zero jobs. The pull request moves only once
+  a maintainer approves its workflow runs.
