@@ -51,7 +51,7 @@ The directory separates the runners and the suffix decides whether a file runs a
 
 #### Unit tests (Vitest)
 
-Vitest tests live in [tests/unit/](tests/unit/), mirroring the tested source areas (`tests/unit/app/`, `tests/unit/components/`, `tests/unit/lib/`, `tests/unit/scripts/`); a test for a repo-root file such as [next.config.ts](next.config.ts) sits at `tests/unit/` root too (e.g. `tests/unit/next-config.test.ts`), not in one of those subdirectories. They run in jsdom with [vitest.setup.ts](vitest.setup.ts). Coverage is collected with V8 across `app/`, `components/`, `lib/`, and `scripts/**/*.mjs`, and is **gated at 80%** (statements/branches/functions/lines) in [vitest.config.ts](vitest.config.ts); `app/layout.tsx` and the logic-free `components/sections/index.ts` barrel are excluded.
+Vitest tests live in [tests/unit/](tests/unit/), mirroring the tested source areas (`tests/unit/app/`, `tests/unit/components/`, `tests/unit/lib/`, `tests/unit/scripts/`); a test for a repo-root file such as [next.config.ts](next.config.ts), or for the static files in `public/`, sits at `tests/unit/` root too (e.g. `tests/unit/next-config.test.ts`, `tests/unit/icons.test.ts`), not in one of those subdirectories. They run in jsdom with [vitest.setup.ts](vitest.setup.ts). Coverage is collected with V8 across `app/`, `components/`, `lib/`, and `scripts/**/*.mjs`, and is **gated at 80%** (statements/branches/functions/lines) in [vitest.config.ts](vitest.config.ts); `app/layout.tsx` and the logic-free `components/sections/index.ts` barrel are excluded.
 
 ```bash
 npm run test:unit        # Run unit tests once
@@ -74,7 +74,7 @@ npx playwright test tests/e2e/homepage.spec.ts
 npx playwright test --project=chromium
 ```
 
-E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, and dark theme. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
+E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, and dark theme. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
 
 ## CI/CD
 
@@ -148,6 +148,13 @@ the production policy.
   [lib/structured-data.ts](lib/structured-data.ts); its professional facts must stay aligned with
   the published page copy. Unit tests cover the serializer, and the SEO Playwright spec asserts
   the rendered metadata and structured-data script.
+- The site icons live in `public/`. [public/icon.svg](public/icon.svg) is the source mark, and
+  `favicon.ico`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and
+  `apple-touch-icon.png` were generated from it once and committed: no script or build step
+  regenerates them, so a change to the SVG means regenerating and committing the rasters too.
+  [public/manifest.json](public/manifest.json) and the `Metadata.icons` export declare them, and
+  [tests/unit/icons.test.ts](tests/unit/icons.test.ts) holds each declaration to its file's size
+  and a single purpose, and the apple-touch and maskable icons to opaque PNGs.
 
 ## Agent configuration & docs automation
 
