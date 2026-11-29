@@ -32,6 +32,21 @@ test.describe("SEO", () => {
     await expect(manifest).toHaveAttribute("href", "/manifest.json");
   });
 
+  test("should link the favicon set", async ({ page }) => {
+    await expect(page.locator('link[rel="icon"][href="/icon.svg"]')).toHaveAttribute(
+      "type",
+      "image/svg+xml"
+    );
+    await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveAttribute(
+      "sizes",
+      "32x32"
+    );
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+      "href",
+      "/apple-touch-icon.png"
+    );
+  });
+
   test("should publish Person structured data", async ({ page }) => {
     const scripts = page.locator('script[type="application/ld+json"]');
     await expect(scripts).toHaveCount(1);
