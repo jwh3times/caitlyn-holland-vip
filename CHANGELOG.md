@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.12.124] - 2026-11-30
+
+### Changed
+
+- chore(deps-dev): bump `cross-spawn` from `7.0.6` to `7.1.2` (#334)
+
 ## [1.12.123] - 2026-11-30
 
 ### Changed
