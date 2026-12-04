@@ -24,16 +24,16 @@ metadata; see [`.nvmrc`](.nvmrc) and
 ```bash
 nvm use          # or install Node 26 (bundled npm 11; npm 12 also accepted)
 npm ci           # install exact dependencies
-npm run dev      # start the dev server at http://localhost:3000
+npm run dev      # start the dev server at http://localhost:3200
 ```
 
 ## Commands
 
 | Command                                           | Description                                                                                                                       |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                     | Start the dev server at <http://localhost:3000>                                                                                   |
+| `npm run dev`                                     | Start the dev server at <http://localhost:3200>                                                                                   |
 | `npm run build`                                   | Production build → static export in `./out`                                                                                       |
-| `npm run preview`                                 | Serve a completed `./out` export locally (run `npm run build` first)                                                              |
+| `npm run preview`                                 | Serve a completed `./out` export at <http://localhost:41900> (run `npm run build` first)                                          |
 | `npm run benchmark:tailwind -- --variant=<label>` | Measure Tailwind build/dev performance; see the [method and recorded results](docs/research/tailwind-webpack-nextjs-benchmark.md) |
 | `npm run lint`                                    | Oxlint                                                                                                                            |
 | `npm run lint:fix`                                | Oxlint with safe autofixes                                                                                                        |
