@@ -12,6 +12,36 @@ merge mints.
 
 No unreleased changes.
 
+## [1.12.126] - 2026-12-02
+
+### Changed
+
+- chore(deps): bump `lucide-react` from `1.83.0` to `1.84.0` in the npm-minor-and-patch group (#336)
+
+## [1.12.125] - 2026-12-01
+
+### Changed
+
+- chore(deps): bump `lucide-react` from `1.82.0` to `1.83.0` in the npm-minor-and-patch group (#335)
+
+## [1.12.124] - 2026-11-30
+
+### Changed
+
+- chore(deps-dev): bump `cross-spawn` from `7.0.6` to `7.1.2` (#334)
+
+## [1.12.123] - 2026-11-30
+
+### Changed
+
+- chore(deps): bump the `npm-minor-and-patch` group with 6 updates (#333)
+
+## [1.12.122] - 2026-11-30
+
+### Changed
+
+- Take the latest shared skills and scripts from `jwh3times/skills` (#332)
+
 ## [1.12.121] - 2026-11-28
 
 ### Changed
