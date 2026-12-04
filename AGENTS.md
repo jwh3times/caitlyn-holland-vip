@@ -13,9 +13,9 @@ Tailwind v4 is loaded via `@import "tailwindcss"` in [app/globals.css](app/globa
 ### Development
 
 ```bash
-npm run dev          # Start dev server at http://localhost:3000
+npm run dev          # Start dev server at http://localhost:3200
 npm run build        # Build for production (outputs to ./out as static export)
-npm run preview      # Serve a completed ./out export locally
+npm run preview      # Serve a completed ./out export at http://localhost:41900
 npm run lint         # Oxlint
 npm run lint:fix     # Oxlint safe autofixes
 npx tsc --noEmit     # TypeScript 7 native CLI type-check
@@ -29,6 +29,22 @@ Run `npm run build` before `npm run preview`; the preview command serves the com
 export using the local `serve` dependency installed by `npm ci` from the lockfile. It serves
 content only and does not apply Cloudflare's `out/_headers`; deployed-header validation
 remains the responsibility of the post-deploy smoke workflow.
+
+### Local ports
+
+Every repository on the maintainer's machine has its own host ports so that any mix of them can
+run at once; the machine-wide map is `C:\dev\PORTS.md` there (other checkouts may not have it).
+This repository has no web-stack slot and no Supabase block. It owns the private block
+**41900–41999**: take any new port from it, the lowest unused first, and add it to this table.
+
+| Port  | Service                                                    | Set in                                                                         |
+| ----- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 3200  | `npm run dev` (`next dev -p 3200`); Playwright's `baseURL` | `package.json` `dev`; `playwright.config.ts`; `docs/agents/test-proof.md`      |
+| 41900 | `npm run preview` (`serve out -l 41900`)                   | `package.json` `preview`                                                       |
+| —     | The benchmarks pick a free port each run                   | `benchmarks/hash-csp.mjs`, `benchmarks/tailwind-integration.mjs` (`listen(0)`) |
+
+`next dev -p` stops with an error when its port is taken. `serve` 14 does not: it silently moves
+to a random port (its `--no-port-switching` flag is a no-op), so check the URL it prints.
 
 Lint rules live in [.oxlintrc.json](.oxlintrc.json). Oxlint owns the core, TypeScript, React, React Compiler, and React Hooks checks natively; one unsupported Next.js navigation rule still runs through `@next/eslint-plugin-next` (no native `nextjs/no-location-assign-relative-destination` rule exists yet — see [the Oxlint research](docs/research/oxlint-native-location-assign-rule.md)). ESLint is only a transitive compatibility dependency of that plugin, not the lint runner. Next.js 16.3 defaults production type-checking to the project-local TypeScript 7 CLI; keep `useTypeScriptCli` unset unless a future Next.js upgrade changes that default. See [the compatibility research](docs/research/nextjs-typescript-cli-stability.md).
 
@@ -61,7 +77,7 @@ npm run coverage         # Run with V8 coverage (enforces the 80% thresholds)
 
 #### End-to-end (Playwright)
 
-The dev server starts automatically — `playwright.config.ts` defines a `webServer` that runs `npm run dev` on `localhost:3000`.
+The dev server starts automatically — `playwright.config.ts` defines a `webServer` that runs `npm run dev` on `localhost:3200`.
 
 ```bash
 npm test              # Run all Playwright tests (alias: npm run test:e2e)
