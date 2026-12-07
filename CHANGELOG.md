@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.12.129] - 2026-12-07
+
+### Changed
+
+- chore: bump `actions/setup-node` from `7.1.0` to `7.2.0` in the actions-minor-and-patch group (#340)
+
 ## [1.12.128] - 2026-12-04
 
 ### Changed
