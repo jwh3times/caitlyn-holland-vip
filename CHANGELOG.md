@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.12.132] - 2026-12-08
+
+### Changed
+
+- Take the latest shared skills and scripts from `jwh3times/skills` (#342)
+
 ## [1.12.131] - 2026-12-07
 
 ### Changed
