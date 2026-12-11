@@ -48,7 +48,8 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   `actions/dependency-review-action` (`fail-on-severity: high`). `version.yml` and `smoke.yml` run
   only on `main`, on a schedule or by hand; `actions/create-github-app-token` appears only in
   `version.yml`. Every action is pinned to a commit SHA with its version in a trailing comment.
-- `next.config.ts`: `output: "export"`, `images.unoptimized`, `agentRules: false`, and the
+- `next.config.ts`: `output: "export"`, `images.unoptimized`, `agentRules: false`,
+  `experimental.agentUpgrade: false` (an experimental option a `next` bump may rename), and the
   Turbopack rule that loads `@tailwindcss/webpack`.
 - `app/globals.css`: the Tailwind `@import`, the class-based `@custom-variant dark`, and the
   `@layer` blocks of theme tokens and utilities.

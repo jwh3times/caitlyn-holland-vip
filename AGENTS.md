@@ -217,23 +217,29 @@ installed skill differs from its lock.
 
 ### Next.js agent rules — auto-generation is off
 
-`next dev` on Next.js 16.3+ appends a managed block — delimited by HTML comments named
-`BEGIN:nextjs-agent-rules` / `END:nextjs-agent-rules` — to `AGENTS.md` whenever it detects a
-coding agent in the environment. **This repo opts out** with
-`agentRules: false` in [next.config.ts](next.config.ts) — see
-[ADR-0008](docs/adr/0008-nextjs-agent-rules-opt-out.md). Apart from the marked
+`next dev` writes managed blocks into `AGENTS.md`: from Next.js 16.3 an agent-rules block —
+delimited by HTML comments named `BEGIN:nextjs-agent-rules` / `END:nextjs-agent-rules` — and from
+16.4 a second, independent upgrade-reminder block (`BEGIN:nextjs-agent-upgrade` /
+`END:nextjs-agent-upgrade`). On 16.5 it re-synchronizes both on every startup, coding agent in the
+environment or not, unless the config turns them off. **This repo opts out of both** in
+[next.config.ts](next.config.ts): `agentRules: false` for the first — see
+[ADR-0008](docs/adr/0008-nextjs-agent-rules-opt-out.md) — and `experimental.agentUpgrade: false`
+for the second, which also silences the CLI's upgrade reminders — see
+[ADR-0014](docs/adr/0014-nextjs-upgrade-reminder-block-opt-out.md). Apart from the marked
 `shared:` blocks `scripts/sync-agents.mjs` writes, `AGENTS.md` stays hand-authored, so no unrelated
 diff picks up a dirty `AGENTS.md`.
-Do not remove the flag, and do not commit the block if you see it — restore the flag instead.
-[tests/unit/next-config.test.ts](tests/unit/next-config.test.ts) guards both halves of that.
+Do not remove either flag, and do not commit either block if you see it — restore the flag instead.
+[tests/unit/next-config.test.ts](tests/unit/next-config.test.ts) guards both halves of that, for
+each block.
 
-Note what the opt-out does **not** touch: `npm run sync:agents` and the `AI Config Parity` CI
+Note what the opt-outs do **not** touch: `npm run sync:agents` and the `AI Config Parity` CI
 job cover `.agents/`, `.claude/skills/`, `.codex/agents/` and the marked `shared:` blocks here.
 Beyond those blocks and their markers, the job reads the rest of `AGENTS.md` only in its docs
-check, for its local links, anchors and headings, never for its prose. So the block could fail the job only by adding a broken link, and in
+check, for its local links, anchors and headings, never for its prose. So either block could fail the job only by adding a broken link, and in
 practice it was never a parity failure — only a dirty working tree.
 
-The block's actual advice is worth keeping, so it lives here by hand instead:
+The agent-rules block's actual advice is worth keeping, so it lives here by hand instead (the
+upgrade block's only asks agents to follow the reminders the opt-out turns off):
 
 > **Next.js 16 differs from most training data.** Before writing Next.js code, read the relevant
 > guide under `node_modules/next/dist/docs/` (mirrors the structure of nextjs.org/docs, and is
