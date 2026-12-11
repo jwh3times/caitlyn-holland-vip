@@ -12,6 +12,13 @@ merge mints.
 
 No unreleased changes.
 
+## [1.13.1] - 2026-12-11
+
+### Changed
+
+- The agent guidance records what the site's copy leaves out of Caitlyn's résumé: employer-internal
+  figures, SAS-internal shorthand, and her phone number, work email and city.
+
 ## [1.13.0] - 2026-12-11
 
 ### Added
