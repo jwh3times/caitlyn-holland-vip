@@ -10,7 +10,7 @@ export function ModeToggle() {
 
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon" className="relative h-10 w-10" aria-hidden>
+      <Button variant="ghost" size="icon" className="relative h-10 w-10" aria-hidden tabIndex={-1}>
         <Sun className="h-5 w-5" />
       </Button>
     );

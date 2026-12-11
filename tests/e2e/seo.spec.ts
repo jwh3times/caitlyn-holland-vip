@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { profile } from "../../lib/profile";
 
 const expectedDescription =
-  "Caitlyn Holland is a Software Engineering Manager at SAS focused on DevOps, integrated quality, automated testing, and helping teams solve challenges.";
+  "Caitlyn Holland is a Software Engineering Manager at SAS, leading engineering enablement through automation, quality engineering and developing leaders.";
 
 test.describe("SEO", () => {
   test.beforeEach(async ({ page }) => {

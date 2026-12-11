@@ -2,6 +2,7 @@ export const profile = {
   name: "Caitlyn Holland",
   siteUrl: "https://caitlyn.holland.vip",
   description:
-    "Caitlyn Holland is a Software Engineering Manager at SAS focused on DevOps, integrated quality, automated testing, and helping teams solve challenges.",
-  bio: "I work with the Platform Products DevOps and Integrated Quality team at SAS. We provide our division with customer-like deployments used for testing, and maintain the division's automated GUI smoke tests that run in our CI/CD pipeline. I enjoy helping others work on challenges and discover their passion.",
+    "Caitlyn Holland is a Software Engineering Manager at SAS, leading engineering enablement through automation, quality engineering and developing leaders.",
+  tagline: "I help engineering teams ship with less friction and grow the leaders behind them.",
+  bio: "I lead an Engineering Enablement team in the Applications division at SAS. We reduce software delivery friction through reusable tooling, automation, reporting, cloud optimization and quality engineering. In 13+ years at SAS I've grown from test engineer to engineering leader, and what I enjoy most is helping people take on hard problems and grow into leaders themselves.",
 } as const;

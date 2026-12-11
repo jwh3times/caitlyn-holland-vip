@@ -15,7 +15,7 @@ export function HeroSection() {
             Software Engineering Manager at SAS
           </p>
           <p className="text-lg md:text-xl text-muted max-w-3xl mx-auto mb-10 animate-fadeInUp leading-relaxed">
-            {profile.bio}
+            {profile.tagline}
           </p>
 
           <div className="flex flex-wrap gap-4 justify-center animate-fadeInUp">

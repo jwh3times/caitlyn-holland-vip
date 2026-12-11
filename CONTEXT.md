@@ -11,7 +11,7 @@ A top-level region of the single page — one component in `components/sections/
 _Avoid_: block, panel, module
 
 **Profile**:
-The shared facts about the site's subject — `name`, `siteUrl`, `description`, `bio` — held in `lib/profile.ts` and consumed by metadata, the sitemap, and repeated page copy.
+The shared facts about the site's subject — `name`, `siteUrl`, `description`, `tagline`, `bio` — held in `lib/profile.ts` and consumed by metadata, the sitemap, and repeated page copy.
 _Avoid_: bio, site info, site data
 
 **CTA**:
