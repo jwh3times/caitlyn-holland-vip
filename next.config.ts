@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   // AGENTS.md. AGENTS.md is hand-authored here; see ADR-0008 and the "Next.js agent
   // rules" section of AGENTS.md, which carries the bundled-docs pointer by hand.
   agentRules: false,
+  experimental: {
+    // Stop `next dev` writing its separate, on-by-default upgrade-reminder block into
+    // AGENTS.md too (ADR-0014). This also silences the CLI's upgrade reminders;
+    // Dependabot's weekly bumps deliver Next.js upgrades instead.
+    agentUpgrade: false,
+  },
   images: {
     unoptimized: true,
   },
