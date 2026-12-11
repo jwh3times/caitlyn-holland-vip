@@ -45,4 +45,13 @@ describe("ModeToggle", () => {
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  it("keeps the fallback out of the keyboard tab order before mount", async () => {
+    withTheme(false, false);
+    render(<ModeToggle />);
+
+    await userEvent.tab();
+
+    expect(document.body).toHaveFocus();
+  });
 });
