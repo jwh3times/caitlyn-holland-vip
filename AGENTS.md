@@ -164,6 +164,10 @@ the production policy.
   [lib/structured-data.ts](lib/structured-data.ts); its professional facts must stay aligned with
   the published page copy. Unit tests cover the serializer, and the SEO Playwright spec asserts
   the rendered metadata and structured-data script.
+- The site's copy follows Caitlyn's résumé (#347), with two exceptions the owner set. It leaves out
+  employer-internal figures (hour counts, cost percentages, initiative counts) and SAS-internal
+  shorthand. It never publishes her phone number, work email or city, on the page or in the
+  JSON-LD: contact stays the personal email in `ContactSection` plus LinkedIn.
 - The site icons live in `public/`. [public/icon.svg](public/icon.svg) is the source mark, and
   `favicon.ico`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and
   `apple-touch-icon.png` were generated from it once and committed: no script or build step
