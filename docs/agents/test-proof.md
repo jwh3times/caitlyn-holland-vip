@@ -25,16 +25,16 @@ pass.
     npx next build --webpack > /dev/null && { node node_modules/serve/build/main.js out -l 3200 > /dev/null 2>&1 & s=$!; trap "kill $s" EXIT; until curl -s -o /dev/null http://localhost:3200/; do sleep 1; done; env -u CI npx playwright test <file> --project=chromium -g "<name>"; }
     ```
 
-  - `ports: 3200`, where the command's `serve` listens.
   - The count is Playwright's `Running N test using` line, which `mutate.mjs` reads already. A
     `red` run with no count never reached Playwright (the build failed) and proves nothing.
   - The scratch worktree links `node_modules`. Neither `next dev` nor a Turbopack `next build` runs
     on a linked `node_modules`, which is why the command builds with webpack; the build runs on
-    every call, so a revert or mutation is always what gets served. `mutate.mjs` refuses a run
-    while port 3200 is busy, because the command unsets `CI` and Playwright would reuse any server
-    already there, such as a dev server from the checkout, and test that code instead of the
-    worktree's. The command starts `serve` through `node` so that `$!` is the server itself: a
-    server left running holds port 3200 and, on Windows, locks the worktree against teardown.
+    every call, so a revert or mutation is always what gets served. The command starts `serve`
+    through `node` so that `$!` is the server itself: a server left running holds the port and,
+    on Windows, locks the worktree against teardown.
+  - `ports: 3200`. `mutate.mjs` refuses a run while the port is busy: `serve` would move to
+    another port, and with `CI` unset Playwright would reuse the server already there, such as a
+    dev server from the checkout, and test that code instead of the worktree's.
   - The webpack build does not run Tailwind, which this repository compiles only through the
     Turbopack rule in `next.config.ts` (AGENTS.md). Its CSS keeps raw `@theme`, `@utility` and
     `@custom-variant` directives and has no utility classes, so tests of markup, `<head>`
