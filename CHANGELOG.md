@@ -12,6 +12,13 @@ merge mints.
 
 No unreleased changes.
 
+## [1.13.5] - 2026-12-12
+
+### Changed
+
+- The agent guidance for proving Playwright tests names port 3200, so `test-prover` itself refuses
+  a run while the port is busy and names it. The proving command no longer checks the port by hand.
+
 ## [1.13.4] - 2026-12-11
 
 ### Changed
