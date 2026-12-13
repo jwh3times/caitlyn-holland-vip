@@ -58,6 +58,10 @@ required check on the current head reports green, never on a pending or failing 
   so re-run it once the cause is fixed. A release GitHub App token that fails to mint means the
   `RELEASE_APP_CLIENT_ID` variable, the `RELEASE_APP_PRIVATE_KEY` secret or the App's installation
   on this repository is gone.
+- **The App's private key is an environment secret of `release`**, and `version.yml`'s job declares
+  `environment: release`. The environment's deployment-branch policy admits only `main`, so a
+  workflow on another branch cannot read the key, as it could a repository secret. The environment,
+  its policy and the secret are set in repository settings, not in code.
 
 ## Dependency pull requests
 
