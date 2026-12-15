@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.13.11] - 2026-12-15
+
+### Changed
+
+- chore(deps): bump `lucide-react` from `1.90.0` to `1.91.0` in the npm-minor-and-patch group (#360)
+
 ## [1.13.10] - 2026-12-15
 
 ### Changed
