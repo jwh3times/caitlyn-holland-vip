@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.13.13] - 2026-12-16
+
+### Changed
+
+- chore(deps-dev): bump `jsdom` from `31.2.0` to `31.3.0` in the npm-minor-and-patch group (#362)
+
 ## [1.13.12] - 2026-12-15
 
 ### Changed
