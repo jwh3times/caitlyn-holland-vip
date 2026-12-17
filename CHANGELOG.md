@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.13.14] - 2026-12-17
+
+### Changed
+
+- chore(deps-dev): bump `vite` from `8.3.5` to `8.4.4` (#363)
+
 ## [1.13.13] - 2026-12-16
 
 ### Changed
