@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.13.15] - 2026-12-18
+
+### Changed
+
+- chore(deps-dev): bump `prettier` from `3.10.2` to `3.10.3` in the npm-minor-and-patch group (#364)
+
 ## [1.13.14] - 2026-12-17
 
 ### Changed
