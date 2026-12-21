@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { profile } from "@/lib/profile";
+import { cn } from "@/lib/utils";
 import { Menu, X } from "lucide-react";
 
 const navLinks = [
@@ -11,6 +12,8 @@ const navLinks = [
   { href: "#experience", label: "Experience" },
   { href: "#contact", label: "Contact" },
 ];
+
+const linkStyle = "section-label tracking-[0.16em] hover:text-accent px-3 rounded-md";
 
 export function Navigation() {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
@@ -68,7 +71,7 @@ export function Navigation() {
               <a
                 key={link.href}
                 href={link.href}
-                className="text-label hover:text-accent px-3 py-3 rounded-md text-xs font-semibold uppercase tracking-[0.16em] transition-all motion-safe:hover:scale-105"
+                className={cn(linkStyle, "py-3 text-xs transition-all motion-safe:hover:scale-105")}
               >
                 {link.label}
               </a>
@@ -101,7 +104,10 @@ export function Navigation() {
                   key={link.href}
                   href={link.href}
                   onClick={closeMenu}
-                  className="block text-label hover:text-accent hover:bg-surface-hover px-3 py-4 rounded-md text-sm font-semibold uppercase tracking-[0.16em] transition-colors"
+                  className={cn(
+                    linkStyle,
+                    "block hover:bg-surface-hover py-4 text-sm transition-colors"
+                  )}
                 >
                   {link.label}
                 </a>

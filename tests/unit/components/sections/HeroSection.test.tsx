@@ -19,11 +19,15 @@ describe("HeroSection", () => {
     act(() => vi.advanceTimersByTime(4000));
     expect(word).toHaveAccessibleName(/community builder/i);
     await user.click(word);
+    act(() => vi.advanceTimersByTime(4000));
     expect(word).toHaveAccessibleName(/bookworm/i);
     for (const next of ["maker", "Disney devotee", "people person", "lifelong learner", "coach"]) {
       await user.keyboard("{Enter}");
       expect(word).toHaveTextContent(next);
     }
+    await user.tab();
+    act(() => vi.advanceTimersByTime(4000));
+    expect(word).toHaveAccessibleName(/community builder/i);
   });
 
   it("starts no timer under reduced motion and still accepts activation", async () => {

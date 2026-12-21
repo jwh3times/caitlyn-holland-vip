@@ -20,8 +20,12 @@ function nextWord(index: number) {
 
 export function HeroWord() {
   const [index, setIndex] = useState(0);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
+    // A focused button can announce name changes even with aria-live off.
+    if (focused) return;
+
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer: number | undefined;
     function syncRotation() {
@@ -36,19 +40,24 @@ export function HeroWord() {
       window.clearInterval(timer);
       motion.removeEventListener("change", syncRotation);
     };
-  }, []);
+  }, [focused]);
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      aria-live="off"
-      onClick={() => setIndex(nextWord)}
-      className="h-11 gap-2 rounded-full bg-soft px-4 text-accent hover:bg-soft"
-    >
-      {words[index]}
-      <RefreshCw aria-hidden="true" size={15} />
-      <span className="sr-only">Next word</span>
-    </Button>
+    <>
+      <span className="hero-descriptors">{words.join(" · ")}</span>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-live="off"
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onClick={() => setIndex(nextWord)}
+        className="hero-word h-11 gap-2 rounded-full bg-soft px-4 text-accent hover:bg-soft"
+      >
+        {words[index]}
+        <RefreshCw aria-hidden="true" size={15} />
+        <span className="sr-only">Next word</span>
+      </Button>
+    </>
   );
 }

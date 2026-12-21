@@ -40,7 +40,7 @@ export function HeroSection() {
     <section className="hero-section">
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-8 md:grid-cols-[3fr_2fr] md:gap-10 md:py-20 lg:py-24">
         <div className="text-center md:text-left">
-          <p className="font-ui inline-flex items-center gap-3 text-xs font-semibold tracking-[0.25em] uppercase text-accent">
+          <p className="section-label inline-flex items-center gap-3 text-xs tracking-[0.25em] text-accent">
             <span className="h-0.5 w-10 bg-gold" /> Hello, I’m
           </p>
           <h1 className="mt-3 font-display text-[clamp(3rem,14vw,5rem)] md:text-[clamp(3.5rem,7.6vw,6.75rem)] leading-none text-accent">
@@ -78,7 +78,7 @@ export function HeroSection() {
               key={label}
               className="flex flex-col-reverse justify-end gap-2 px-2 border-current/25 border-l first:border-0"
             >
-              <dt className="text-[0.625rem] sm:text-xs font-medium uppercase tracking-widest">
+              <dt className="section-label text-[0.625rem] sm:text-xs font-medium text-on-band">
                 {label}
               </dt>
               <dd className="text-3xl sm:text-4xl font-semibold">{value}</dd>
