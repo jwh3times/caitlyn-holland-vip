@@ -113,6 +113,14 @@ entry in [.github/dependabot.yml](.github/dependabot.yml) maintains their update
 
 **Single-page layout:** `app/page.tsx` composes the full page from five sections (`HeroSection` → `AboutSection` → `SkillsSection` → `ExperienceSection` → `ContactSection`) wrapped by `Navigation` and `Footer`. All sections are in [components/sections/](components/sections/) and exported via [components/sections/index.ts](components/sections/index.ts). The About section owns the biography, education, CliftonStrengths, and the leadership and accomplishments record; skills and work history have dedicated server components. Sections use `id` anchors (`#about`, `#skills`, `#experience`, `#contact`) that match the navigation links in [components/navigation.tsx](components/navigation.tsx).
 
+**Hero:** [HeroSection](components/sections/HeroSection.tsx) owns the two tenure figures and
+uses `leadershipCount` from [AboutSection](components/sections/AboutSection.tsx) for the third.
+[HeroWord](components/sections/HeroWord.tsx) advances every four seconds. Focus or a reduced-motion
+preference pauses rotation while keeping manual activation available. With JavaScript disabled,
+CSS shows all descriptors together and hides the button. Keep the homepage visible without
+JavaScript when changing loading boundaries. [Homepage tests](tests/e2e/homepage.spec.ts) cover
+both reduced motion and disabled JavaScript.
+
 **Static-export constraints:** no API routes or `getServerSideProps`; images are `unoptimized` ([next.config.ts](next.config.ts)); all routes must be known at build time; no runtime environment variables. `next.config.ts` has no `headers()` block (ignored by static export anyway).
 
 **Security headers:** [public/\_headers](public/_headers) is copied unchanged by `next build`.
@@ -148,7 +156,7 @@ the production policy.
   results in [docs/research/tailwind-webpack-nextjs-benchmark.md](docs/research/tailwind-webpack-nextjs-benchmark.md), then retain the regression coverage in [tests/unit/tailwind-config.test.ts](tests/unit/tailwind-config.test.ts).
 - [app/globals.css](app/globals.css) defines the Amethyst & Gold theme tokens for light and dark mode.
   Pair each fill with its foreground (`bg-accent` with `text-on-accent`, `bg-gold` with `text-on-gold`
-  for the theme toggle, `bg-band` with `text-on-band` for the footer). Skill badges use `bg-soft text-accent`.
+  for the theme toggle, `bg-band` with `text-on-band` for the hero figures and footer). Skill badges use `bg-soft text-accent`.
   Keep the light and dark `themeColor` values in [app/layout.tsx](app/layout.tsx) aligned with `--background`.
 - The layout loads Jost for body copy, Playball for the name and section titles (`font-display`),
   and Poppins for navigation, buttons and labels (`font-ui`). Use `section-title` for section headings
