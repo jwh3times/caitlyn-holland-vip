@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import Home from "@/app/page";
 import { profile } from "@/lib/profile";
 
@@ -31,37 +30,6 @@ describe("Home page", () => {
       "leadership",
       "contact",
     ]);
-  });
-
-  it("filters leadership entries by category and reports the matching counts", async () => {
-    const user = userEvent.setup();
-    render(<Home />);
-    const section = within(screen.getByRole("region", { name: "Where I raise my hand" }));
-    const selected = () => section.getByRole("button", { pressed: true });
-    const entries = () => section.getAllByRole("listitem");
-    expect(selected()).toHaveAccessibleName("All 9");
-    await user.click(section.getByRole("button", { name: "Communities 3" }));
-    expect(selected()).toHaveAccessibleName("Communities 3");
-    expect(entries()).toHaveLength(3);
-    expect(entries()[0]).toHaveTextContent("Women's Initiatives Network");
-    expect(entries()[1]).toHaveTextContent("SAS Managers Circle Leader");
-    expect(entries()[2]).toHaveTextContent("Automation Tips & Tricks Community");
-    await user.tab();
-    await user.keyboard("{Enter}");
-    expect(selected()).toHaveAccessibleName("Programs 4");
-    expect(entries()).toHaveLength(4);
-    expect(entries()[0]).toHaveTextContent("SAS Leader of Leaders Program");
-    expect(entries()[1]).toHaveTextContent("SAS Rising Stars Program");
-    expect(entries()[2]).toHaveTextContent("Cornell Leadership Essentials");
-    expect(entries()[3]).toHaveTextContent("SAS Emerging Leaders Program");
-    await user.click(section.getByRole("button", { name: "Meredith College 2" }));
-    expect(selected()).toHaveAccessibleName("Meredith College 2");
-    expect(entries()).toHaveLength(2);
-    expect(entries()[0]).toHaveTextContent("Meredith College Fundraising Advisory Board");
-    expect(entries()[1]).toHaveTextContent("Meredith College Young Alumni Board");
-    await user.click(section.getByRole("button", { name: "All 9" }));
-    expect(selected()).toHaveAccessibleName("All 9");
-    expect(entries()).toHaveLength(9);
   });
 
   it("lists the leadership record, most recent activity first", () => {

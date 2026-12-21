@@ -49,9 +49,7 @@ export function LeadershipFilters({ entries }: { entries: LeadershipEntry[] }) {
             hidden={!matches(selected, entry)}
             className="leadership-entry rounded-2xl bg-card p-6"
           >
-            <p className="font-ui text-xs font-semibold tracking-widest uppercase text-accent mb-3">
-              {entry.category}
-            </p>
+            <p className="section-label text-xs text-accent mb-3">{entry.category}</p>
             <h3 className="text-xl font-semibold text-heading leading-snug">{entry.name}</h3>
             <p className="mt-2 text-muted">{entry.details.join(" · ")}</p>
           </li>
