@@ -1,6 +1,34 @@
 import { test, expect } from "@playwright/test";
 import { profile } from "../../lib/profile";
 
+test("reduced motion keeps the hero word still until activation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await page.goto("/");
+  const word = page.getByRole("button", { name: /next word/i });
+  await expect(word).toHaveText(/coach/);
+  await page.clock.fastForward(30_000);
+  await expect(word).toHaveText(/coach/);
+  await word.press("Space");
+  await expect(word).toHaveText(/community builder/);
+  await page.clock.fastForward(30_000);
+  await expect(word).toHaveText(/community builder/);
+});
+
+test.describe("Without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("shows every hero descriptor without an inert button", async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      page.getByText(
+        "coach · community builder · bookworm · maker · Disney devotee · people person · lifelong learner"
+      )
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /next word/i })).toBeHidden();
+  });
+});
+
 test.describe("Homepage", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");

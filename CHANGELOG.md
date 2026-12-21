@@ -12,6 +12,38 @@ merge mints.
 
 No unreleased changes.
 
+## [1.15.0] - 2026-12-21
+
+### Added
+
+- Choose one of five “How I lead” topics to read how Caitlyn puts it into practice. Flip each
+  CliftonStrengths card to see what that strength means to her (#370).
+- Read all ten explanations together in print or with JavaScript disabled. Keyboard users can
+  operate both controls, and the cards flip without animation when reduced motion is on (#370).
+
+## [1.14.0] - 2026-12-21
+
+### Added
+
+- Explore seven words Caitlyn uses to describe herself by clicking or using the keyboard. The
+  words pause while the button has focus and advance only on request with reduced motion (#369).
+
+### Changed
+
+- Give the homepage and navigation the Amethyst & Gold look, with an arched monogram and a
+  summary of Caitlyn’s time at SAS, years leading teams and leadership roles (#369).
+
+### Fixed
+
+- Show the full homepage and all seven words when JavaScript is off, so visitors can read the
+  site without getting stuck on the loading screen (#369).
+
+## [1.13.19] - 2026-12-21
+
+### Changed
+
+- chore(deps): bump the `npm-minor-and-patch` group with 5 updates (#375)
+
 ## [1.13.18] - 2026-12-21
 
 ### Changed
