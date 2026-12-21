@@ -17,6 +17,8 @@ const leadership = [
   { name: "Meredith College Young Alumni Board", details: ["2014–2018", "Chair, 2017–2018"] },
 ];
 
+export const leadershipCount = leadership.length;
+
 export function AboutSection() {
   return (
     <section id="about" className="section-surface py-20">

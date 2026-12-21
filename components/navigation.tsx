@@ -63,12 +63,12 @@ export function Navigation() {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden md:flex items-center gap-1 lg:gap-5">
             {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="text-label hover:text-accent px-3 py-2 rounded-md text-sm font-medium transition-all motion-safe:hover:scale-105"
+                className="text-label hover:text-accent px-3 py-3 rounded-md text-xs font-semibold uppercase tracking-[0.16em] transition-all motion-safe:hover:scale-105"
               >
                 {link.label}
               </a>
@@ -101,7 +101,7 @@ export function Navigation() {
                   key={link.href}
                   href={link.href}
                   onClick={closeMenu}
-                  className="block text-label hover:text-accent hover:bg-surface-hover px-3 py-3 rounded-md text-base font-medium transition-colors"
+                  className="block text-label hover:text-accent hover:bg-surface-hover px-3 py-4 rounded-md text-sm font-semibold uppercase tracking-[0.16em] transition-colors"
                 >
                   {link.label}
                 </a>
