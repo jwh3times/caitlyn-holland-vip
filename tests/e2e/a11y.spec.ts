@@ -26,6 +26,21 @@ test.describe("Accessibility", () => {
     expect(results.violations).toEqual([]);
   });
 
+  test("a flipped strength and selected leadership practice pass WCAG 2.1 A/AA", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Vision" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "I ask the team" })).toBeVisible();
+    const card = page.getByRole("button", { name: "Empathy" });
+    await card.press("Enter");
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+    await expect(card).toHaveAccessibleName("3 Empathy I listen for what’s hard to say.");
+    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
   test("dark theme has no WCAG 2.1 A/AA violations", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
