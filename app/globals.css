@@ -50,6 +50,20 @@
   }
 }
 
+@theme inline {
+  --color-spinner: var(--accent);
+  --color-cta-start: var(--accent);
+  --color-cta-end: var(--band);
+}
+
+@utility section-title {
+  @apply text-4xl md:text-5xl font-display text-heading;
+}
+
+@utility section-label {
+  @apply font-ui uppercase tracking-widest text-base font-semibold text-heading;
+}
+
 @utility font-display {
   font-family: var(--font-playball), cursive;
   font-weight: 400;

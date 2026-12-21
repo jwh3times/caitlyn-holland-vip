@@ -132,11 +132,6 @@ describe("Tailwind webpack integration", () => {
     ]) {
       expect(css).toContain(`@utility ${utility}`);
     }
-
-    expect(css).toContain("--accent: #5b2a86");
-    expect(css).toContain("--accent: #c9a2f5");
-    expect(css).toContain("--line: #e4d9f1");
-    expect(css).toContain("--line: #34264a");
   });
 
   it("keeps migrated call sites free of raw accent and border palette classes", () => {

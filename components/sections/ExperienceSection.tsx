@@ -47,7 +47,7 @@ export function ExperienceSection() {
   return (
     <section id="experience" className="section-surface py-20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="text-4xl md:text-5xl font-display text-center mb-12 text-heading">
+        <h2 className="section-title text-center mb-12">
           Experience &mdash; SAS{" "}
           <span className="text-muted font-ui font-medium text-xl">(13+ years)</span>
         </h2>

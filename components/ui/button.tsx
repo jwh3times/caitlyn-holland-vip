@@ -16,7 +16,7 @@ const buttonVariants = cva(
         ghost: "text-heading hover:bg-surface-hover",
         link: "text-accent underline-offset-4 hover:underline",
         gradient:
-          "rounded-xl text-base font-semibold text-on-accent shadow-lg transition-all bg-gradient-to-r from-(--accent) to-(--band) motion-safe:hover:scale-105 hover:shadow-2xl",
+          "rounded-xl text-base font-semibold text-on-accent shadow-lg transition-all bg-gradient-to-r from-cta-start to-cta-end motion-safe:hover:scale-105 hover:shadow-2xl",
         gradientOutline:
           "rounded-xl text-base font-semibold border-2 border-accent text-accent shadow-lg transition-all hover:bg-accent hover:text-on-accent motion-safe:hover:scale-105",
       },
