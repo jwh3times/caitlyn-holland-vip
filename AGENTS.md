@@ -90,7 +90,7 @@ npx playwright test tests/e2e/homepage.spec.ts
 npx playwright test --project=chromium
 ```
 
-E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, and dark theme. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
+E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and About with a leadership practice selected and a strength card flipped. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
 
 ## CI/CD
 
@@ -111,7 +111,15 @@ entry in [.github/dependabot.yml](.github/dependabot.yml) maintains their update
 
 ## Architecture
 
-**Single-page layout:** `app/page.tsx` composes the full page from five sections (`HeroSection` → `AboutSection` → `SkillsSection` → `ExperienceSection` → `ContactSection`) wrapped by `Navigation` and `Footer`. All sections are in [components/sections/](components/sections/) and exported via [components/sections/index.ts](components/sections/index.ts). The About section owns the biography, education, CliftonStrengths, and the leadership and accomplishments record; skills and work history have dedicated server components. Sections use `id` anchors (`#about`, `#skills`, `#experience`, `#contact`) that match the navigation links in [components/navigation.tsx](components/navigation.tsx).
+**Single-page layout:** `app/page.tsx` composes the full page from five sections (`HeroSection` → `AboutSection` → `SkillsSection` → `ExperienceSection` → `ContactSection`) wrapped by `Navigation` and `Footer`. All sections are in [components/sections/](components/sections/) and exported via [components/sections/index.ts](components/sections/index.ts). Sections use `id` anchors (`#about`, `#skills`, `#experience`, `#contact`) that match the navigation links in [components/navigation.tsx](components/navigation.tsx).
+
+**About:** [AboutSection](components/sections/AboutSection.tsx) renders the biography, education,
+and leadership record. Its two client components use keyboard-accessible buttons.
+[HowILead](components/sections/HowILead.tsx) lets visitors select one practice at a time and
+announces its explanation through a status region. Each ranked [CliftonStrengths](components/sections/CliftonStrengths.tsx)
+card flips independently, with no transition under reduced motion. Keep the explanations and
+meanings in the same arrays for both views. In print and without JavaScript, [globals.css](app/globals.css)
+hides `.about-interactive` and shows all the text in `.about-static`.
 
 **Hero:** [HeroSection](components/sections/HeroSection.tsx) owns the two tenure figures and
 uses `leadershipCount` from [AboutSection](components/sections/AboutSection.tsx) for the third.

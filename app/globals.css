@@ -156,6 +156,18 @@
   }
 }
 
+@media screen and (scripting: enabled) {
+  .about-static {
+    display: none;
+  }
+}
+
+@media print, (scripting: none) {
+  .about-interactive {
+    display: none;
+  }
+}
+
 .hero-gold {
   border-radius: 62% 38% 64% 36% / 48% 58% 42% 52%;
 }
