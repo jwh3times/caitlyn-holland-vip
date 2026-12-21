@@ -28,6 +28,9 @@ describe("Navigation", () => {
     expect(closeBtn).toHaveAttribute("aria-expanded", "true");
     // Desktop + mobile menus both render the link now.
     expect(screen.getAllByRole("link", { name: "About" })).toHaveLength(2);
+    const leadership = screen.getAllByRole("link", { name: "Leadership" });
+    expect(leadership).toHaveLength(2);
+    for (const link of leadership) expect(link).toHaveAttribute("href", "#leadership");
 
     const mobileAbout = screen.getAllByRole("link", { name: "About" }).at(-1);
     if (!mobileAbout) throw new Error("expected a mobile About link");

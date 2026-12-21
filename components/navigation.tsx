@@ -10,6 +10,7 @@ const navLinks = [
   { href: "#about", label: "About" },
   { href: "#skills", label: "Skills" },
   { href: "#experience", label: "Experience" },
+  { href: "#leadership", label: "Leadership" },
   { href: "#contact", label: "Contact" },
 ];
 
@@ -71,7 +72,10 @@ export function Navigation() {
               <a
                 key={link.href}
                 href={link.href}
-                className={cn(linkStyle, "py-3 text-xs transition-all motion-safe:hover:scale-105")}
+                className={cn(
+                  linkStyle,
+                  "px-1 lg:px-3 py-3 text-xs transition-all motion-safe:hover:scale-105"
+                )}
               >
                 {link.label}
               </a>

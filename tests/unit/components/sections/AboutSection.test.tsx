@@ -5,16 +5,14 @@ import { AboutSection } from "@/components/sections/AboutSection";
 import { profile } from "@/lib/profile";
 
 describe("AboutSection", () => {
-  it("keeps the profile, education, strengths, and leadership record in About", () => {
+  it("keeps the profile, education, and strengths in About", () => {
     const { container } = render(<AboutSection />);
     expect(container.querySelector("section")).toHaveAttribute("id", "about");
     expect(screen.getByRole("heading", { name: "Hello, friend" })).toBeInTheDocument();
     expect(screen.getByText(profile.bio)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Education" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "CliftonStrengths" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Leadership & Accomplishments" })
-    ).toBeInTheDocument();
+    expect(screen.queryByText("Women's Initiatives Network (WIN)")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Certifications" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Skills" })).not.toBeInTheDocument();
     expect(screen.queryByText("Software Engineering Manager")).not.toBeInTheDocument();
@@ -83,19 +81,5 @@ describe("AboutSection", () => {
     await user.click(learner);
     expect(learner).toHaveAttribute("aria-pressed", "false");
     expect(learner).toHaveAccessibleName("1 Learner");
-  });
-
-  it("lists the leadership record, most recent activity first", () => {
-    render(<AboutSection />);
-    const record = screen.getByRole("list", { name: "Leadership & Accomplishments" });
-    const items = within(record).getAllByRole("listitem");
-    expect(items).toHaveLength(9);
-    expect(items[0]).toHaveTextContent("Women's Initiatives Network (WIN)");
-    expect(items[0]).toHaveTextContent(
-      "Steering Committee Member, 2024–present · Global Conversations Leader, 2026"
-    );
-    expect(items[6]).toHaveTextContent("Cornell Leadership Essentials");
-    expect(items[8]).toHaveTextContent("Meredith College Young Alumni Board");
-    expect(items[8]).toHaveTextContent("2014–2018 · Chair, 2017–2018");
   });
 });

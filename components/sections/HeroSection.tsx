@@ -1,7 +1,7 @@
 import { ArrowDown, Mail, Sparkle } from "lucide-react";
 import { CtaLink } from "@/components/ui/button";
 import { profile } from "@/lib/profile";
-import { leadershipCount } from "./AboutSection";
+import { leadershipCount } from "./LeadershipSection";
 import { HeroWord } from "./HeroWord";
 
 const figures = [
