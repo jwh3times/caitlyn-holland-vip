@@ -12,7 +12,7 @@ describe("SkillsSection", () => {
     const { container } = render(<SkillsSection />);
 
     expect(container.querySelector("section")).toHaveAttribute("id", "skills");
-    expect(screen.getByRole("heading", { level: 2, name: "Skills" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Toolbox" })).toBeVisible();
     expect(skillsIn("Leadership")).toEqual([
       "Coaching",
       "Strategy",

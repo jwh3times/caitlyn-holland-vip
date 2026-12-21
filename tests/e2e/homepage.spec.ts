@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { profile } from "../../lib/profile";
 
 test("reduced motion keeps the hero word still until activation", async ({ page }) => {
@@ -15,8 +15,34 @@ test("reduced motion keeps the hero word still until activation", async ({ page 
   await expect(word).toHaveText(/community builder/);
 });
 
+async function expectFullExperience(page: Page) {
+  const section = page.getByRole("region", { name: "Thirteen years, one company" });
+  await expect(section).toBeVisible();
+  await expect(section.getByRole("radio")).toHaveCount(0);
+  await expect(section.getByRole("button")).toHaveCount(0);
+  for (const [title, period, count] of [
+    ["Manager, Software Development", "Applications Division · Nov 2024 – Present", 4],
+    ["Manager, SDET", "Visualization Division · Apr 2021 – Nov 2024", 4],
+    ["Team Lead & SDET", "Customer Intelligence · May 2018 – Apr 2021", 3],
+    ["Test Engineer", "Customer Intelligence · May 2014 – Apr 2018", 3],
+  ] as const) {
+    const role = section.getByRole("article", { name: title });
+    await expect(role.getByRole("heading", { name: title })).toBeVisible();
+    await expect(role.getByText(period)).toBeVisible();
+    await expect(role.getByRole("listitem")).toHaveCount(count);
+    for (const item of await role.getByRole("listitem").all()) {
+      await expect(item).toBeVisible();
+    }
+  }
+}
+
 test.describe("Without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("exposes the complete SAS history without controls", async ({ page }) => {
+    await page.goto("/");
+    await expectFullExperience(page);
+  });
 
   test("shows every hero descriptor without an inert button", async ({ page }) => {
     await page.goto("/");
@@ -32,6 +58,13 @@ test.describe("Without JavaScript", () => {
 test.describe("Homepage", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
+  });
+
+  test("prints every role regardless of the selected year", async ({ page }) => {
+    await page.locator("#experience").getByText("2018", { exact: true }).click();
+    await expect(page.getByRole("radio", { name: /Team Lead/ })).toBeChecked();
+    await page.emulateMedia({ media: "print" });
+    await expectFullExperience(page);
   });
 
   test("should load the homepage with correct title", async ({ page }) => {

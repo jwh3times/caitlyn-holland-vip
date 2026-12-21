@@ -77,7 +77,7 @@ routes. Without `--policy=compatibility`, the benchmark evaluates the experiment
 app/          App Router: layout, page, globals.css, error / not-found
 components/   Navigation, Footer, mode-toggle, theme-provider
   sections/   HeroSection (with HeroWord), AboutSection (with HowILead and CliftonStrengths),
-              SkillsSection, ExperienceSection, ContactSection
+              SkillsSection (Toolbox), ExperienceSection (with ExperienceTimeline), ContactSection
   ui/         button and CTA link primitives
 lib/          shared profile facts, Person structured data, utils (cn helper)
 public/       _headers, manifest, robots, icons
@@ -91,7 +91,7 @@ tests/        Test suites
 Two disjoint suites:
 
 - **Unit / component** — Vitest + Testing Library + jsdom in [`tests/unit/`](tests/unit/). An **80% coverage gate** (lines/functions/branches/statements) is enforced and blocks merges.
-- **End-to-end** — Playwright in [`tests/e2e/`](tests/e2e/), covering homepage rendering, navigation, theme toggle and persistence across reloads, mobile menu, SEO metadata and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and About with a leadership practice selected and a strength card flipped. Theme tests use a deterministic light system color scheme and verify the restored theme and accessible toggle state. CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker; locally all five browser/device projects run.
+- **End-to-end** — Playwright in [`tests/e2e/`](tests/e2e/), covering homepage rendering, navigation, theme toggle and persistence across reloads, mobile menu, SEO metadata and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and an interactive state with a leadership practice selected, a strength card flipped and an earlier SAS role selected. The homepage tests check that all four roles appear in full without timeline controls in print and with JavaScript disabled. Theme tests use a deterministic light system color scheme and verify the restored theme and accessible toggle state. CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker; locally all five browser/device projects run.
 
 ## Deployment
 

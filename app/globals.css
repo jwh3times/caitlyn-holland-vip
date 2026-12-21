@@ -163,8 +163,16 @@
 }
 
 @media print, (scripting: none) {
-  .about-interactive {
+  .about-interactive,
+  .experience-controls {
     display: none;
+  }
+
+  /* Override Tailwind's hidden rule in the same cascade layer. */
+  @layer base {
+    .experience-role[hidden] {
+      display: block !important;
+    }
   }
 }
 
