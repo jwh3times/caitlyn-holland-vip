@@ -4,127 +4,145 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
-    --muted: 220 14% 96%;
-    --hero-background: linear-gradient(135deg, #f0f4ff 0%, #ffffff 50%, #ede9fe 100%);
-    --card-blue: 214 100% 97%;
-    --heading-text: 222 47% 11%;
-    --subheading-text: 222 47% 11%;
-    --label-text: 222 47% 11%;
-    --muted-text: 220 9% 44%;
-    --accent: var(--color-blue-600);
-    --accent-background: var(--color-blue-600);
-    --accent-border: var(--color-blue-500);
-    --accent-ring: var(--color-blue-400);
-    --badge-blue-text: var(--color-blue-700);
-    --border-subtle: var(--color-gray-200);
-    --surface-hover: var(--color-gray-100);
+    --background: #faf7fd;
+    --alternate: #efe7f8;
+    --card: #ffffff;
+    --ink: #23172e;
+    --muted: #54486a;
+    --accent: #5b2a86;
+    --on-accent: #ffffff;
+    --gold: #e9b949;
+    --on-gold: #23172e;
+    --soft: #e3d3f5;
+    --band: #2a1740;
+    --on-band: #f4ecfb;
+    --line: #e4d9f1;
   }
 
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
-    --muted: 215 28% 17%;
-    --hero-background: linear-gradient(135deg, #0f172a 0%, #111827 45%, #1e1b4b 100%);
-    --card-blue: 215 25% 20%;
-    --heading-text: 210 40% 98%;
-    --subheading-text: 210 40% 98%;
-    --label-text: 215 20% 65%;
-    --muted-text: 218 11% 65%;
-    --accent: var(--color-blue-400);
-    --accent-border: var(--color-blue-400);
-    --badge-blue-text: var(--color-blue-300);
-    --border-subtle: var(--color-gray-800);
-    --surface-hover: var(--color-gray-800);
+    --background: #150e1f;
+    --alternate: #1d1429;
+    --card: #261a35;
+    --ink: #f4ecfb;
+    --muted: #d3c6e3;
+    --accent: #c9a2f5;
+    --on-accent: #150e1f;
+    --gold: #f2c75c;
+    --on-gold: #150e1f;
+    --soft: #3b2955;
+    --band: #c9a2f5;
+    --on-band: #150e1f;
+    --line: #34264a;
   }
 
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
-    font-family:
-      -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    background-color: var(--background);
+    color: var(--ink);
+    font-family: var(--font-jost), sans-serif;
     transition:
       background-color 0.3s ease,
       color 0.3s ease;
   }
+
+  nav,
+  button {
+    font-family: var(--font-poppins), sans-serif;
+  }
+}
+
+@theme inline {
+  --color-spinner: var(--accent);
+  --color-cta-start: var(--accent);
+  --color-cta-end: var(--band);
+}
+
+@utility section-title {
+  @apply text-4xl md:text-5xl font-display text-heading;
+}
+
+@utility section-label {
+  @apply font-ui uppercase tracking-widest text-base font-semibold text-heading;
+}
+
+@utility font-display {
+  font-family: var(--font-playball), cursive;
+  font-weight: 400;
+}
+
+@utility font-ui {
+  font-family: var(--font-poppins), sans-serif;
 }
 
 @utility text-accent {
   color: var(--accent);
 }
-
 @utility bg-accent {
-  background-color: var(--accent-background);
+  background-color: var(--accent);
 }
-
+@utility text-on-accent {
+  color: var(--on-accent);
+}
 @utility border-accent {
-  border-color: var(--accent-border);
+  border-color: var(--accent);
 }
-
 @utility ring-accent {
-  --tw-ring-color: var(--accent-ring);
+  --tw-ring-color: var(--accent);
+  --tw-ring-offset-color: var(--background);
 }
-
-@utility text-badge-blue {
-  color: var(--badge-blue-text);
+@utility bg-gold {
+  background-color: var(--gold);
 }
-
+@utility text-on-gold {
+  color: var(--on-gold);
+}
+@utility bg-card {
+  background-color: var(--card);
+}
+@utility bg-soft {
+  background-color: var(--soft);
+}
+@utility bg-band {
+  background-color: var(--band);
+}
+@utility text-on-band {
+  color: var(--on-band);
+}
 @utility border-subtle {
-  border-color: var(--border-subtle);
+  border-color: var(--line);
 }
-
 @utility border-subtle-50 {
-  border-color: color-mix(in oklab, var(--border-subtle) 50%, transparent);
+  border-color: color-mix(in oklab, var(--line) 50%, transparent);
 }
-
 @utility bg-surface-hover {
-  background-color: var(--surface-hover);
+  background-color: var(--alternate);
+}
+@utility text-heading {
+  color: var(--ink);
+}
+@utility text-subheading {
+  color: var(--ink);
+}
+@utility text-label {
+  color: var(--ink);
+}
+@utility text-muted {
+  color: var(--muted);
 }
 
 .hero-section {
-  background-image: var(--hero-background);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  transition: background-image 0.4s ease;
-}
-
-@layer utilities {
-  .text-heading {
-    color: hsl(var(--heading-text));
-  }
-
-  .text-subheading {
-    color: hsl(var(--subheading-text));
-  }
-
-  .text-label {
-    color: hsl(var(--label-text));
-  }
-
-  .text-muted {
-    color: hsl(var(--muted-text));
-  }
-
-  .card-bg-blue {
-    background-color: hsl(var(--card-blue));
-  }
+  background-image: linear-gradient(135deg, var(--alternate), var(--background), var(--soft));
 }
 
 .section-surface {
-  background-color: hsl(var(--muted));
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
+  background-color: var(--alternate);
+}
+.section-surface-contrast {
+  background-color: var(--background);
 }
 
-.section-surface-contrast {
-  background-color: hsl(var(--background));
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
+.glass {
+  background-color: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 /* Custom animations */
@@ -141,37 +159,6 @@
 
 .animate-fadeInUp {
   animation: fadeInUp 0.6s ease-out;
-}
-
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.gradient-text-blue {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Glass morphism effect */
-.glass {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  transition:
-    background 0.3s ease,
-    border-color 0.3s ease;
-}
-
-.dark .glass {
-  background: rgba(17, 24, 39, 0.75);
-  border: 1px solid rgba(75, 85, 99, 0.35);
 }
 
 /* Respect users who prefer reduced motion: neutralize entrance animations,

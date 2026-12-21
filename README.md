@@ -21,6 +21,9 @@ under a different major-version toolchain so an older npm cannot silently rewrit
 metadata; see [`.nvmrc`](.nvmrc) and
 [`package.json`](package.json).
 
+Allow access to Google Fonts during a clean build. The layout uses `next/font/google` to download
+the fonts at build time and serve them from the static export.
+
 ```bash
 nvm use          # or install Node 26 (bundled npm 11; npm 12 also accepted)
 npm ci           # install exact dependencies

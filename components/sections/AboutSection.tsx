@@ -21,14 +21,14 @@ export function AboutSection() {
   return (
     <section id="about" className="section-surface py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="text-3xl md:text-4xl font-bold text-center mb-12 text-heading">About Me</h2>
+        <h2 className="section-title text-center mb-12">About Me</h2>
         <div className="max-w-4xl mx-auto text-center mb-16">
           <p className="text-lg text-muted leading-relaxed">{profile.bio}</p>
         </div>
         <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-12">
           <div className="space-y-10">
             <div>
-              <h3 className="text-xl font-bold text-heading mb-4">Education</h3>
+              <h3 className="section-label mb-4">Education</h3>
               <div className="border-l-2 border-accent pl-4">
                 <p className="font-semibold text-heading">Meredith College</p>
                 <p className="text-sm text-muted">B.S. in Mathematics &amp; Computer Science</p>
@@ -36,7 +36,7 @@ export function AboutSection() {
               </div>
             </div>
             <div>
-              <h3 id="about-strengths" className="text-xl font-bold text-heading mb-4">
+              <h3 id="about-strengths" className="section-label mb-4">
                 CliftonStrengths
               </h3>
               <ol
@@ -50,7 +50,7 @@ export function AboutSection() {
             </div>
           </div>
           <div>
-            <h3 id="about-leadership" className="text-xl font-bold text-heading mb-4">
+            <h3 id="about-leadership" className="section-label mb-4">
               Leadership &amp; Accomplishments
             </h3>
             <ul aria-labelledby="about-leadership" className="space-y-4">

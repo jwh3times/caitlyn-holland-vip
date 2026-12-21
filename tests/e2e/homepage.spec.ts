@@ -15,6 +15,20 @@ test.describe("Homepage", () => {
     await expect(heroName).toContainText(profile.name);
   });
 
+  test("fits a 375px viewport without horizontal overflow", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const toggle = page.getByRole("button", { name: /^Activate (light|dark) mode$/ });
+    await expect(toggle).toBeVisible();
+    const target = await toggle.boundingBox();
+    expect(target?.height).toBeGreaterThanOrEqual(44);
+    expect(target?.width).toBeGreaterThanOrEqual(44);
+    const width = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.documentElement.scrollWidth;
+    });
+    expect(width).toBeLessThanOrEqual(375);
+  });
+
   test("should display all main sections", async ({ page }) => {
     await expect(page.locator("#about")).toBeVisible();
     await expect(page.locator("#skills")).toBeVisible();
