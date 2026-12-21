@@ -1,8 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { Jost, Playball, Poppins } from "next/font/google";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 import { Theme } from "@/components/theme-provider";
 import { profile } from "@/lib/profile";
 import { personJsonLd } from "@/lib/structured-data";
+
+const jost = Jost({ subsets: ["latin"], variable: "--font-jost" });
+const playball = Playball({ subsets: ["latin"], weight: "400", variable: "--font-playball" });
+const poppins = Poppins({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-poppins" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(profile.siteUrl),
@@ -70,8 +76,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: light)", color: "#faf7fd" },
+    { media: "(prefers-color-scheme: dark)", color: "#150e1f" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -83,12 +89,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={cn(jost.variable, playball.variable, poppins.variable)}
+      suppressHydrationWarning
+    >
       <body className="antialiased">
         {/* Skip to main content link for accessibility */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-accent focus:text-white focus:rounded-md focus:outline-none focus:ring-2 focus:ring-accent"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-accent focus:text-on-accent focus:rounded-md focus:outline-none focus:ring-2 focus:ring-accent"
         >
           Skip to main content
         </a>

@@ -6,10 +6,10 @@ const currentYear = new Date().getFullYear();
 
 export function Footer() {
   return (
-    <footer className="border-t border-subtle py-8">
+    <footer className="bg-band text-on-band py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-4">
-          <p className="text-muted">
+          <p>
             &copy; {currentYear} {profile.name}. All rights reserved.
           </p>
         </div>

@@ -5,25 +5,20 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "font-ui inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400",
-        destructive: "bg-red-600 text-white hover:bg-red-700",
-        outline:
-          "border border-gray-300 dark:border-gray-700 bg-transparent text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800",
-        secondary:
-          "bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700",
-        ghost: "text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800",
-        link: "text-blue-600 dark:text-blue-400 underline-offset-4 hover:underline",
-        // Primary call-to-action: blue gradient fill. ButtonProps and CtaLink
-        // keep gradient variants paired with padding-based CTA sizes.
+        default: "bg-accent text-on-accent hover:brightness-110",
+        destructive: "bg-band text-on-band hover:brightness-110",
+        outline: "border border-accent bg-transparent text-heading hover:bg-surface-hover",
+        secondary: "bg-soft text-heading hover:bg-surface-hover",
+        ghost: "text-heading hover:bg-surface-hover",
+        link: "text-accent underline-offset-4 hover:underline",
         gradient:
-          "rounded-xl text-base font-semibold text-white shadow-lg transition-all bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 hover:scale-105 hover:shadow-2xl dark:from-blue-500 dark:to-blue-600 dark:hover:from-blue-600 dark:hover:to-blue-700",
-        // Secondary call-to-action: blue outline that fills on hover.
+          "rounded-xl text-base font-semibold text-on-accent shadow-lg transition-all bg-gradient-to-r from-(--accent) to-(--band) motion-safe:hover:scale-105 hover:shadow-2xl",
         gradientOutline:
-          "rounded-xl text-base font-semibold border-2 border-blue-600 text-blue-600 shadow-lg transition-all hover:bg-blue-600 hover:text-white hover:scale-105 dark:border-blue-500 dark:text-blue-400 dark:hover:bg-blue-500 dark:hover:text-white",
+          "rounded-xl text-base font-semibold border-2 border-accent text-accent shadow-lg transition-all hover:bg-accent hover:text-on-accent motion-safe:hover:scale-105",
       },
       size: {
         default: "h-10 px-4 py-2",

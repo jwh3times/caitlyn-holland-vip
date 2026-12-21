@@ -7,7 +7,7 @@ describe("Button", () => {
     render(<Button>Click me</Button>);
     const btn = screen.getByRole("button", { name: "Click me" });
     expect(btn).toBeInTheDocument();
-    expect(btn).toHaveClass("bg-blue-600");
+    expect(btn).toHaveClass("bg-accent");
   });
 
   it("applies variant and size classes", () => {
@@ -63,7 +63,7 @@ describe("CtaLink", () => {
       </CtaLink>
     );
     const link = screen.getByRole("link", { name: "Learn more" });
-    expect(link).toHaveClass("border-blue-600");
+    expect(link).toHaveClass("border-accent");
     expect(link).toHaveClass("px-10");
     expect(link).toHaveAttribute("target", "_blank");
   });

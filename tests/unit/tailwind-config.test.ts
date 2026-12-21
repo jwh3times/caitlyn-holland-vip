@@ -119,7 +119,13 @@ describe("Tailwind webpack integration", () => {
       "bg-accent",
       "border-accent",
       "ring-accent",
-      "text-badge-blue",
+      "bg-soft",
+      "bg-card",
+      "bg-gold",
+      "text-on-gold",
+      "text-on-accent",
+      "bg-band",
+      "text-on-band",
       "border-subtle",
       "border-subtle-50",
       "bg-surface-hover",
@@ -127,14 +133,10 @@ describe("Tailwind webpack integration", () => {
       expect(css).toContain(`@utility ${utility}`);
     }
 
-    expect(css).toContain("--accent: var(--color-blue-600)");
-    expect(css).toContain("--accent: var(--color-blue-400)");
-    expect(css).toContain("--accent-background: var(--color-blue-600)");
-    expect(css).toContain("--accent-border: var(--color-blue-500)");
-    expect(css).toContain("--accent-border: var(--color-blue-400)");
-    expect(css).toContain("--accent-ring: var(--color-blue-400)");
-    expect(css).toContain("--border-subtle: var(--color-gray-200)");
-    expect(css).toContain("--border-subtle: var(--color-gray-800)");
+    expect(css).toContain("--accent: #5b2a86");
+    expect(css).toContain("--accent: #c9a2f5");
+    expect(css).toContain("--line: #e4d9f1");
+    expect(css).toContain("--line: #34264a");
   });
 
   it("keeps migrated call sites free of raw accent and border palette classes", () => {
