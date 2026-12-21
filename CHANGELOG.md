@@ -12,6 +12,19 @@ merge mints.
 
 No unreleased changes.
 
+## [1.16.0] - 2026-12-21
+
+### Added
+
+- Explore Caitlyn’s four SAS roles on a timeline, newest first. Select a start year with the mouse
+  or arrow keys, or choose “Show all roles” to read the full history. All four roles appear in
+  print and with JavaScript disabled (#371).
+
+### Changed
+
+- The Toolbox groups all 17 skills into leadership and technical chips, keeping keywords such as
+  Python and Playwright visible (#371).
+
 ## [1.15.1] - 2026-12-21
 
 ### Changed
