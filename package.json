@@ -1,6 +1,6 @@
 {
   "name": "caitlyn-holland-vip",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Personal website for Caitlyn Holland",
   "scripts": {
     "dev": "next dev -p 3200",
