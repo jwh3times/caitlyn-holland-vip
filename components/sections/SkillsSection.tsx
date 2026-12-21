@@ -32,18 +32,18 @@ export function SkillsSection() {
   return (
     <section id="skills" className="section-surface-contrast py-20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="section-title text-center mb-12">Skills</h2>
-        <div className="space-y-10">
+        <h2 className="section-title text-center mb-10">Toolbox</h2>
+        <div className="divide-y divide-current/15 rounded-3xl bg-card px-6 text-accent sm:px-10">
           {skillGroups.map((group) => {
             const headingId = `skills-${group.name.toLowerCase()}`;
             return (
-              <div key={group.name}>
-                <h3 id={headingId} className="section-label text-center mb-4">
+              <div key={group.name} className="grid gap-4 py-7 sm:grid-cols-[9rem_1fr]">
+                <h3 id={headingId} className="section-label sm:pt-2">
                   {group.name}
                 </h3>
-                <ul aria-labelledby={headingId} className="flex flex-wrap justify-center gap-3">
+                <ul aria-labelledby={headingId} className="flex flex-wrap gap-2">
                   {group.skills.map((skill) => (
-                    <li key={skill} className="bg-soft text-accent text-sm px-3 py-1 rounded-full">
+                    <li key={skill} className="bg-soft text-accent px-4 py-1.5 rounded-full">
                       {skill}
                     </li>
                   ))}

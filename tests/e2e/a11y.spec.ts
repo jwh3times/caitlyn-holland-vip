@@ -26,7 +26,7 @@ test.describe("Accessibility", () => {
     expect(results.violations).toEqual([]);
   });
 
-  test("a flipped strength and selected leadership practice pass WCAG 2.1 A/AA", async ({
+  test("a flipped strength, selected leadership practice and earlier role pass WCAG 2.1 A/AA", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -37,6 +37,8 @@ test.describe("Accessibility", () => {
     await card.press("Enter");
     await expect(card).toHaveAttribute("aria-pressed", "true");
     await expect(card).toHaveAccessibleName("3 Empathy I listen for what’s hard to say.");
+    await page.locator("#experience").getByText("2021", { exact: true }).click();
+    await expect(page.getByRole("article", { name: "Manager, SDET" })).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
     expect(results.violations).toEqual([]);
   });

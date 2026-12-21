@@ -14,8 +14,10 @@ describe("Home page", () => {
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(profile.name);
     expect(screen.getByRole("heading", { name: "Hello, friend" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Skills" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Experience/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Toolbox" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Thirteen years, one company" })
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Get In Touch" })).toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
 
