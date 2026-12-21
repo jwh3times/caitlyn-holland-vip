@@ -90,7 +90,7 @@ npx playwright test tests/e2e/homepage.spec.ts
 npx playwright test --project=chromium
 ```
 
-E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, and dark theme. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
+E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, and dark theme. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
 
 ## CI/CD
 
@@ -137,7 +137,7 @@ remains the experimental hash policy, not the production policy; `--preview-outp
 prepares a separate hash-policy preview export. Retain the benchmark and research when changing
 the production policy.
 
-**Theme system:** `next-themes` drives dark/light mode behind the public interface in [components/theme-provider.tsx](components/theme-provider.tsx). Its children-only `Theme` provider owns the fixed `next-themes` configuration and wraps the app in [app/layout.tsx](app/layout.tsx) (with `suppressHydrationWarning` on `<html>`); theme-aware controls consume `useThemeToggle()` instead of importing `next-themes` directly. The hook centralizes the `useSyncExternalStore` mounted guard and returns `{ mounted, isDark, toggle }` — consumers must render server-matching fallback UI until `mounted` is true because `next-themes` reads `localStorage` client-side only. CSS variables in [app/globals.css](app/globals.css) define all color tokens for both themes — use the utility classes (`text-heading`, `text-muted`, `text-label`, `card-bg-blue`, etc.) rather than raw Tailwind color classes so dark mode works automatically.
+**Theme system:** `next-themes` drives dark/light mode behind the public interface in [components/theme-provider.tsx](components/theme-provider.tsx). Its children-only `Theme` provider owns the fixed `next-themes` configuration and wraps the app in [app/layout.tsx](app/layout.tsx) (with `suppressHydrationWarning` on `<html>`); theme-aware controls consume `useThemeToggle()` instead of importing `next-themes` directly. The hook centralizes the `useSyncExternalStore` mounted guard and returns `{ mounted, isDark, toggle }` — consumers must render server-matching fallback UI until `mounted` is true because `next-themes` reads `localStorage` client-side only.
 
 **Styling conventions:**
 
@@ -146,7 +146,15 @@ the production policy.
   `.dark` class managed by `next-themes`; keep theme and utility configuration in CSS.
 - **Tailwind integration changes:** read the compatibility analysis, benchmark method, and recorded
   results in [docs/research/tailwind-webpack-nextjs-benchmark.md](docs/research/tailwind-webpack-nextjs-benchmark.md), then retain the regression coverage in [tests/unit/tailwind-config.test.ts](tests/unit/tailwind-config.test.ts).
-- Custom CSS utilities defined in `globals.css` for semantic accents, borders, rings, badges, and hover surfaces (`text-accent`, `bg-accent`, `border-accent`, `ring-accent`, `text-badge-blue`, `border-subtle`, `border-subtle-50`, `bg-surface-hover`); themed colors; gradients (`.gradient-text`, `.gradient-text-blue`); glassmorphism (`.glass`); section backgrounds (`.section-surface`, `.section-surface-contrast`); and an entrance animation (`.animate-fadeInUp`). The semantic utilities retain the established Tailwind palette values across light and dark themes, so use them instead of raw palette classes. A `@media (prefers-reduced-motion: reduce)` block neutralizes animations/transitions.
+- [app/globals.css](app/globals.css) defines the Amethyst & Gold theme tokens for light and dark mode.
+  Pair each fill with its foreground (`bg-accent` with `text-on-accent`, `bg-gold` with `text-on-gold`
+  for the theme toggle, `bg-band` with `text-on-band` for the footer). Skill badges use `bg-soft text-accent`.
+  Keep the light and dark `themeColor` values in [app/layout.tsx](app/layout.tsx) aligned with `--background`.
+- The layout loads Jost for body copy, Playball for the name and section titles (`font-display`),
+  and Poppins for navigation, buttons and labels (`font-ui`). Use `section-title` for section headings
+  and `section-label` for uppercase labels.
+- Use `motion-safe:` for hover scaling. The reduced-motion rule in `globals.css` neutralizes
+  animations and transitions and turns off smooth scrolling.
 - Always compose class names with the `cn()` helper from [lib/utils.ts](lib/utils.ts) (`clsx` + `tailwind-merge`) — no raw string concatenation.
 - Icons: `lucide-react` for UI icons.
 

@@ -1,8 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import manifest from "@/public/manifest.json";
 import { metadata } from "@/app/layout";
+
+// Import layout metadata without Next's build-time font transform.
+vi.mock("next/font/google", () => ({
+  Jost: () => ({ variable: "jost" }),
+  Playball: () => ({ variable: "playball" }),
+  Poppins: () => ({ variable: "poppins" }),
+}));
 
 // Vitest runs from the repo root.
 const publicDir = join(process.cwd(), "public");
