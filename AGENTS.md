@@ -90,7 +90,7 @@ npx playwright test tests/e2e/homepage.spec.ts
 npx playwright test --project=chromium
 ```
 
-E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and About with a leadership practice selected and a strength card flipped. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
+E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and an interactive state with a leadership practice selected, a strength card flipped and an earlier SAS role selected. The homepage tests check that all four roles appear in full without timeline controls in print and with JavaScript disabled. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
 
 ## CI/CD
 
@@ -120,6 +120,16 @@ announces its explanation through a status region. Each ranked [CliftonStrengths
 card flips independently, with no transition under reduced motion. Keep the explanations and
 meanings in the same arrays for both views. In print and without JavaScript, [globals.css](app/globals.css)
 hides `.about-interactive` and shows all the text in `.about-static`.
+
+**Skills and Experience.** [SkillsSection](components/sections/SkillsSection.tsx) groups the
+Toolbox chips into Leadership and Technical lists at `#skills`.
+[ExperienceSection](components/sections/ExperienceSection.tsx) renders all role details at
+`#experience`. Keep roles newest first and start years unique. The first role is selected by
+default and the start year identifies each role. [ExperienceTimeline](components/sections/ExperienceTimeline.tsx)
+sizes the radio labels by months in each role, counting the current role through the build month.
+“Show all roles” disables the radios and preserves the selection. In print and without JavaScript,
+[globals.css](app/globals.css) hides the controls and overrides Tailwind’s `hidden` rule in the
+base layer to show every role.
 
 **Hero:** [HeroSection](components/sections/HeroSection.tsx) owns the two tenure figures and
 uses `leadershipCount` from [AboutSection](components/sections/AboutSection.tsx) for the third.
