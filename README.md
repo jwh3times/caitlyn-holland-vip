@@ -74,9 +74,9 @@ routes. Without `--policy=compatibility`, the benchmark evaluates the experiment
 ## Project structure
 
 ```text
-app/          App Router: layout, page, globals.css, error / loading / not-found
+app/          App Router: layout, page, globals.css, error / not-found
 components/   Navigation, Footer, mode-toggle, theme-provider
-  sections/   HeroSection, AboutSection, SkillsSection, ExperienceSection, ContactSection
+  sections/   HeroSection (with HeroWord), AboutSection, SkillsSection, ExperienceSection, ContactSection
   ui/         button and CTA link primitives
 lib/          shared profile facts, Person structured data, utils (cn helper)
 public/       _headers, manifest, robots, icons
