@@ -98,6 +98,20 @@ describe("deployed security policy", () => {
     }
   );
 
+  it.each(["script-src-elem", "script-src-attr"])(
+    "reports %s once, as an override of the accepted policy",
+    (directive) => {
+      const headers = policy();
+      headers.set(
+        "content-security-policy",
+        `${headers.get("content-security-policy")}; ${directive} 'unsafe-inline'`
+      );
+      expect(validateSecurityHeaders(headers)).toEqual([
+        `CSP ${directive} overrides the accepted compatibility policy`,
+      ]);
+    }
+  );
+
   it.each(["", "off"])("rejects X-DNS-Prefetch-Control set to '%s'", (value) => {
     const headers = policy();
     headers.set("x-dns-prefetch-control", value);
