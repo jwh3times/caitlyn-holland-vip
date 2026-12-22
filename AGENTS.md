@@ -16,6 +16,7 @@ Tailwind v4 is loaded via `@import "tailwindcss"` in [app/globals.css](app/globa
 npm run dev          # Start dev server at http://localhost:3200
 npm run build        # Build for production (outputs to ./out as static export)
 npm run preview      # Serve a completed ./out export at http://localhost:41900
+npm run preview:worker # Serve ./out in the local Workers runtime at http://localhost:41901
 npm run lint         # Oxlint
 npm run lint:fix     # Oxlint safe autofixes
 npx tsc --noEmit     # TypeScript 7 native CLI type-check
@@ -28,7 +29,8 @@ npm run sync:main    # Update clean public/private checkouts to origin/main (mis
 Run `npm run build` before `npm run preview`; the preview command serves the completed static
 export using the local `serve` dependency installed by `npm ci` from the lockfile. It serves
 content only and does not apply Cloudflare's `out/_headers`; deployed-header validation
-remains the responsibility of the post-deploy smoke workflow.
+remains the responsibility of the post-deploy smoke workflow. `npm run preview:worker` does apply
+`_headers` and `_redirects`, as Workers Static Assets would.
 
 ### Local ports
 
@@ -41,6 +43,7 @@ This repository has no web-stack slot and no Supabase block. It owns the private
 | ----- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | 3200  | `npm run dev` (`next dev -p 3200`); Playwright's `baseURL` | `package.json` `dev`; `playwright.config.ts`; `docs/agents/test-proof.md`      |
 | 41900 | `npm run preview` (`serve out -l 41900`)                   | `package.json` `preview`                                                       |
+| 41901 | `npm run preview:worker` (`wrangler dev --port 41901`)     | `package.json` `preview:worker`; `.github/workflows/deploy-worker.yml`         |
 | —     | The benchmarks pick a free port each run                   | `benchmarks/hash-csp.mjs`, `benchmarks/tailwind-integration.mjs` (`listen(0)`) |
 
 `next dev -p` stops with an error when its port is taken. `serve` 14 does not: it silently moves
@@ -77,7 +80,7 @@ npm run coverage         # Run with V8 coverage (enforces the 80% thresholds)
 
 #### End-to-end (Playwright)
 
-The dev server starts automatically — `playwright.config.ts` defines a `webServer` that runs `npm run dev` on `localhost:3200`.
+The dev server starts automatically — `playwright.config.ts` defines a `webServer` that runs `npm run dev` on `localhost:3200`. Set `PLAYWRIGHT_BASE_URL` to test a deployment, or a server already running, instead.
 
 ```bash
 npm test              # Run all Playwright tests (alias: npm run test:e2e)
@@ -102,6 +105,7 @@ entry in [.github/dependabot.yml](.github/dependabot.yml) maintains their update
 - **Code scanning — CodeQL default setup** — configured repository-side (Settings → Code security), scanning JavaScript/TypeScript and Actions. There is **no `codeql.yml` on purpose**: an advanced-config workflow conflicts with default setup, so do not add one. Its `CodeQL` check is required to merge even though nothing in the repo declares it.
 - **Versioning — [.github/workflows/version.yml](.github/workflows/version.yml)** — on every merge (push) to `main`, runs [scripts/stamp-changelog.mjs](scripts/stamp-changelog.mjs), which turns the `changelog.d/` fragments each untagged merge added (or, with none, its PR title) into its dated [CHANGELOG.md](CHANGELOG.md) section, commits that with `[skip ci]` through the release GitHub App the ruleset lets bypass it, tags the merge commit, and creates a GitHub Release using standard SemVer `v<major>.<minor>.<build>` (e.g. `v1.2.7`) ([ADR-0013](docs/adr/0013-stamp-changelog-on-tag.md)). It computes the build number with [scripts/next-version.mjs](scripts/next-version.mjs). The `package.json` `version` is the major/minor/build floor; for an existing major/minor line the build increments from the highest matching tag, and a new line starts at the floor's own build — bump the floor to `1.2.3` with no `v1.2.*` tags and the first tag on that line is `v1.2.3`, not `v1.2.0`. The floor is a lower bound only, never a record of the current release, so it legitimately sits far behind the latest tag.
 - **Deployment — Cloudflare Pages** — builds directly from the repo on push to `main` (build command `npm run build`, output dir `out`, Node version from [.nvmrc](.nvmrc)). There is no deploy workflow in the repo — CI is a parallel quality gate, not a deploy gate. Its `Cloudflare Pages` check reports on the PR.
+- **Worker deployment — [.github/workflows/deploy-worker.yml](.github/workflows/deploy-worker.yml)** — started by hand, on `main` only. It publishes the export to Workers Static Assets for the hosting migration ([jwh3times/holland-vip#363](https://github.com/jwh3times/holland-vip/issues/363)) and does not touch production: [wrangler.jsonc](wrangler.jsonc) gives the Worker no route, custom domain, binding or script, only its `workers.dev` address. `Build & Test Export` builds once, has [scripts/build-manifest.mjs](scripts/build-manifest.mjs) write the build's public identity to `out/build.json`, and tests that export in the local Workers runtime. `Deploy & Verify` uploads it unchanged with the credentials of the `caitlyn-production` environment, and [scripts/verify-worker.mjs](scripts/verify-worker.mjs) fails unless the deployment serves that exact build, only on `workers.dev`, with `noindex` and without analytics. It records the Worker version and deployment IDs beside the manifest in the `worker-deployment-record` artifact. `Hosted Browser Checks` then runs the CSP evaluator and Playwright against the deployment. Keep Workers Builds disconnected from this repository.
 - **Post-deploy smoke — [.github/workflows/smoke.yml](.github/workflows/smoke.yml)** — runs on pushes to `main`, daily, and on manual dispatch. Push runs wait for the official Cloudflare Pages check on the exact pushed commit to succeed; daily/manual runs check the live site immediately. `Live-site Smoke` runs [scripts/smoke.mjs](scripts/smoke.mjs) without installing dependencies: homepage and missing-page status/content, significant values in seven security headers (including the accepted compatibility script policy), and HTTP 200 responses from sitemap and robots. The dependent `Live-site CSP Browser` job installs dependencies, builds the route inventory, and runs the hosted compatibility evaluator in Chromium, including the React error boundary and recovery. The evaluator's Node fetches of the hosted pages go through [scripts/fetch-with-retry.mjs](scripts/fetch-with-retry.mjs), which retries only a request that fails at the network level (three attempts in all) and returns any HTTP response at once, so a wrong status or header still fails on the first attempt. Deployment failures, timeouts, and failed checks fail the workflow; this is a post-deploy monitor, not a deployment gate.
 - **Required checks** — the `No Push to Main` ruleset requires eight: the six `ci.yml` jobs above,
   `CodeQL`, and `Dependency Review`. `main` is protected; never push to it directly.
@@ -168,6 +172,13 @@ both reduced motion and disabled JavaScript.
 `npm run build` then runs [scripts/validate-export-headers.mjs](scripts/validate-export-headers.mjs)
 to check that `out/_headers` matches the source, the homepage and 404 exports exist, and the
 security baseline and Cloudflare's 2,000-character line limit hold; it does not rewrite headers.
+It allows one rule besides the site-wide one: `noindex` on `workers.dev`, which never matches the
+site's own domain. A rule cannot tell a page from a 404, so a header set for a path also reaches
+the error page there.
+[public/\_redirects](public/_redirects) holds the redirects Pages gives by itself, which Workers
+Static Assets would answer with a temporary 307; a new page needs its own set.
+[tests/unit/worker-hosting.test.ts](tests/unit/worker-hosting.test.ts) serves both files and
+`wrangler.jsonc` in the real Workers runtime.
 That baseline is `validateSecurityHeaders` in [scripts/smoke.mjs](scripts/smoke.mjs), shared with the
 live-site check. It rejects a CSP directive the policy does not declare, so a CSP change goes in
 both files.
