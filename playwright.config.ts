@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// A deployment, or a server already running the export. Without one, the dev server is started.
+const deployedUrl = process.env.PLAYWRIGHT_BASE_URL;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [["html", { open: "never" }], ["list"]],
   use: {
-    baseURL: "http://localhost:3200",
+    baseURL: deployedUrl ?? "http://localhost:3200",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
@@ -36,10 +39,12 @@ export default defineConfig({
     },
   ],
 
-  webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3200",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
-  },
+  webServer: deployedUrl
+    ? undefined
+    : {
+        command: "npm run dev",
+        url: "http://localhost:3200",
+        reuseExistingServer: !process.env.CI,
+        timeout: 120 * 1000,
+      },
 });

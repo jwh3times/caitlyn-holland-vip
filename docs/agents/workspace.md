@@ -8,7 +8,8 @@ through `docs/agents/private-workspace.md` when the checkout is absent).
 
 ## Safe-to-remove paths
 
-- `.next/`, `out/`, `coverage/`, `playwright-report/`, `test-results/`, `blob-report/`
+- `.next/`, `out/`, `coverage/`, `playwright-report/`, `test-results/`, `blob-report/`,
+  `.wrangler/`
 
 ## Never-remove paths
 

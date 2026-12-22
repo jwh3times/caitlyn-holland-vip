@@ -45,9 +45,10 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
 
 - `.github/workflows/ci.yml` and `dependency-review.yml`, which run on PRs: the `with:` inputs of
   `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `actions/cache` and
-  `actions/dependency-review-action` (`fail-on-severity: high`). `version.yml` and `smoke.yml` run
-  only on `main`, on a schedule or by hand; `actions/create-github-app-token` appears only in
-  `version.yml`. Every action is pinned to a commit SHA with its version in a trailing comment.
+  `actions/dependency-review-action` (`fail-on-severity: high`). `version.yml`, `smoke.yml` and
+  `deploy-worker.yml` run only on `main`, on a schedule or by hand;
+  `actions/create-github-app-token` appears only in `version.yml`, and `actions/download-artifact`
+  only in `deploy-worker.yml`. Every action is pinned to a commit SHA with its version in a trailing comment.
 - `next.config.ts`: `output: "export"`, `images.unoptimized`, `agentRules: false`,
   `experimental.agentUpgrade: false` (an experimental option a `next` bump may rename), and the
   Turbopack rule that loads `@tailwindcss/webpack`.
@@ -61,6 +62,9 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
 - `public/_headers` and `scripts/validate-export-headers.mjs`, which `npm run build` runs after
   `next build`; `benchmarks/hash-csp.mjs` (`npm run benchmark:csp`), which drives Playwright's
   browsers and `jsdom`.
+- `wrangler.jsonc`, `public/_redirects` and `tests/unit/worker-hosting.test.ts`, which serves them
+  through `wrangler`'s `createTestHarness`; `scripts/verify-worker.mjs` reads the output of
+  `wrangler deploy` and `wrangler deployments status --json`, which only `deploy-worker.yml` runs.
 - `vitest.config.ts`, `vitest.setup.ts`, `playwright.config.ts`, `tsconfig.json`, `.prettierrc`.
 - `package.json`: `devEngines`.
 - Source: `app/`, `components/`, `lib/`.
@@ -91,7 +95,8 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   React major outside them is blocked until each widens.
 - ESLint is not a direct dependency, so Dependabot opens no ESLint PR; a major of it reaches the
   tree only through `@next/eslint-plugin-next`.
-- Every job runs on `ubuntu-latest`. A PR's CI never runs `version.yml` or `smoke.yml`.
+- Every job runs on `ubuntu-latest`. A PR's CI never runs `version.yml`, `smoke.yml` or
+  `deploy-worker.yml`.
 
 ## Playbook
 
@@ -123,6 +128,6 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   the evidence.
 
 - **GitHub Actions major:** CI is the gate for `ci.yml` and `dependency-review.yml`; read the
-  inputs `version.yml` and `smoke.yml` use by hand. A Node-runtime or runner-version bump alone is
+  inputs `version.yml`, `smoke.yml` and `deploy-worker.yml` use by hand. A Node-runtime or runner-version bump alone is
   not a break. NEEDS EFFORT only when a removed or renamed input, or a changed default, reaches a
   `with:` use; name the step.

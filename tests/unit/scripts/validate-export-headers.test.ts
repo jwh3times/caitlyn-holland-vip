@@ -21,6 +21,10 @@ async function fixture(change = (text: string) => text) {
 afterEach(async () => {
   await Promise.all(temporary.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
+const WORKERS_DEV_RULE = "https://:worker.:subdomain.workers.dev/*\n  X-Robots-Tag: noindex\n";
+const RULES = "Expected one global header rule, then the workers.dev rule";
+const POLICY = "Invalid export security policy";
+
 describe("static compatibility export headers", () => {
   it("validates copied policy without adding hashes, cache overrides or rewriting files", async () => {
     const { out, headers, source } = await fixture();
@@ -40,16 +44,38 @@ describe("static compatibility export headers", () => {
     await rm(join(out, file));
     await expect(validateExportHeaders(out, headers)).rejects.toThrow();
   });
-  it.each([
-    (s: string) => s + "\n/other\n  X-Frame-Options: DENY\n",
-    (s: string) => s + "#".repeat(2001),
-    (s: string) => s.replace("script-src 'self'", "script-src 'self' 'sha256-abc='"),
-    (s: string) => s.replace("https://static.cloudflareinsights.com", ""),
-    (s: string) => s.replace("object-src 'none'", "object-src *"),
-    (s: string) => s + "  Cache-Control: no-transform\n",
-  ])("rejects invalid policy, size or scope", async (change) => {
+  it.each<[string, string, (source: string) => string]>([
+    ["another path's rule", RULES, (s) => s + "\n/other\n  X-Frame-Options: DENY\n"],
+    ["a second site-wide rule", RULES, (s) => s + "/*\n  X-Frame-Options: DENY\n"],
+    ["no workers.dev rule", RULES, (s) => s.replace(WORKERS_DEV_RULE, "")],
+    ["an overlong line", "2,000 characters", (s) => s + "#".repeat(2001)],
+    [
+      "a script hash",
+      POLICY,
+      (s) => s.replace("script-src 'self'", "script-src 'self' 'sha256-abc='"),
+    ],
+    ["no analytics origin", POLICY, (s) => s.replace("https://static.cloudflareinsights.com", "")],
+    ["open object sources", POLICY, (s) => s.replace("object-src 'none'", "object-src *")],
+    ["no-transform", POLICY, (s) => s.replace("/*\n", "/*\n  Cache-Control: no-transform\n")],
+    [
+      "noindex on the site itself",
+      "must stay open to search",
+      (s) => s.replace("/*\n", "/*\n  X-Robots-Tag: noindex\n"),
+    ],
+    [
+      "an indexable workers.dev",
+      "must only add noindex",
+      (s) => s.replace("X-Robots-Tag: noindex", "X-Robots-Tag: all"),
+    ],
+    [
+      "another workers.dev header",
+      "must only add noindex",
+      (s) => s.replace(WORKERS_DEV_RULE, `${WORKERS_DEV_RULE}  X-Frame-Options: DENY\n`),
+    ],
+  ])("rejects %s", async (_, reason, change) => {
     const { out, headers, source } = await fixture(change);
-    await expect(validateExportHeaders(out, headers)).rejects.toThrow();
+    expect(source).not.toBe(await readFile("public/_headers", "utf8"));
+    await expect(validateExportHeaders(out, headers)).rejects.toThrow(reason);
     expect(await readFile(join(out, "_headers"), "utf8")).toBe(source);
   });
 });

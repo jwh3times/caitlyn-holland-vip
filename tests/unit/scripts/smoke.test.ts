@@ -1,16 +1,9 @@
-import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import { checkSite, validateSecurityHeaders, waitForDeployment } from "../../../scripts/smoke.mjs";
+import { declaredHeaders } from "./declared-headers";
 
-const headerEntries = readFileSync("public/_headers", "utf8")
-  .split(/\r?\n/)
-  .filter((line) => /^\s+\S+:/.test(line))
-  .map((line): [string, string] => {
-    const colon = line.indexOf(":");
-    return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
-  });
-const policy = () => new Headers(headerEntries);
+const policy = () => new Headers(declaredHeaders());
 /** The declared headers with one CSP directive replaced, or removed by an empty replacement. */
 const policyWith = (directive: string, replacement: string) => {
   const headers = policy();

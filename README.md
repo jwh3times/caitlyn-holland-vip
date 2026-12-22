@@ -37,6 +37,7 @@ npm run dev      # start the dev server at http://localhost:3200
 | `npm run dev`                                     | Start the dev server at <http://localhost:3200>                                                                                   |
 | `npm run build`                                   | Production build → static export in `./out`                                                                                       |
 | `npm run preview`                                 | Serve a completed `./out` export at <http://localhost:41900> (run `npm run build` first)                                          |
+| `npm run preview:worker`                          | Serve `./out` in the local Workers runtime, with its headers and redirects, at <http://localhost:41901> (build first)             |
 | `npm run benchmark:tailwind -- --variant=<label>` | Measure Tailwind build/dev performance; see the [method and recorded results](docs/research/tailwind-webpack-nextjs-benchmark.md) |
 | `npm run lint`                                    | Oxlint                                                                                                                            |
 | `npm run lint:fix`                                | Oxlint with safe autofixes                                                                                                        |
@@ -62,6 +63,7 @@ npx playwright test --project=chromium
 To inspect the production export locally, run `npm run build` and then `npm run preview`.
 Preview uses the local `serve` dependency installed by `npm ci` from the lockfile. The
 preview server serves static content only; it does not apply Cloudflare's `out/_headers`.
+`npm run preview:worker` serves the same export in the local Workers runtime, which does.
 The post-deploy smoke workflow remains the source of truth for deployed-header validation.
 
 To validate the accepted script policy, run `npm run benchmark:csp -- --policy=compatibility`
@@ -82,7 +84,7 @@ components/   Navigation, Footer, mode-toggle, theme-provider
               ContactSection (with ContactTopics)
   ui/         button and CTA link primitives
 lib/          shared profile facts, Person structured data, utils (cn helper)
-public/       _headers, manifest, robots, icons
+public/       _headers, _redirects, manifest, robots, icons
 tests/        Test suites
   unit/       Vitest unit/component tests (mirrors the source tree)
   e2e/        Playwright end-to-end specs
@@ -97,7 +99,7 @@ Two disjoint suites:
 
 ## Deployment
 
-Cloudflare Pages builds from the repo on every push to `main` (build command `npm run build`, output dir `out`, Node version from `.nvmrc`). Next.js copies [`public/_headers`](public/_headers) unchanged into the export. [`scripts/validate-export-headers.mjs`](scripts/validate-export-headers.mjs) then checks the exact copy, homepage and 404 exports, security baseline, and Cloudflare's 2,000-character header-line limit without rewriting headers.
+Cloudflare Pages builds from the repo on every push to `main` (build command `npm run build`, output dir `out`, Node version from `.nvmrc`). Next.js copies [`public/_headers`](public/_headers) unchanged into the export. [`scripts/validate-export-headers.mjs`](scripts/validate-export-headers.mjs) then checks the exact copy, homepage and 404 exports, security baseline, the `noindex` rule for `workers.dev`, and Cloudflare's 2,000-character header-line limit without rewriting headers.
 
 The script CSP accepts `unsafe-inline` as a documented compatibility tradeoff for Next.js
 bootstrap/hydration, the next-themes pre-paint initializer, and Cloudflare JavaScript Detections,
@@ -107,6 +109,8 @@ does not make the exception inevitable. Hashes remain a researched alternative, 
 edge scripts conflict with them. Stronger script policy should be revisited for both sites
 together. The policy retains base-URI, object, form, and framing restrictions; inline styles
 remain allowed for theme transitions.
+
+[`deploy-worker.yml`](.github/workflows/deploy-worker.yml) is started by hand. It builds and tests the export, then publishes it to Workers Static Assets at a `workers.dev` address only; Cloudflare Pages keeps serving the live site.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) validates format, coverage, build/lint, the accepted compatibility CSP in Chromium, e2e, and AI-tool config parity on every PR, plus (PR-only) that the branch's `changelog.d/` fragments parse and it changes no released [`CHANGELOG.md`](CHANGELOG.md) section. CodeQL scans JavaScript/TypeScript and Actions through GitHub's default setup, which is why there is no `codeql.yml` in the repo. A separate [post-deploy smoke workflow](.github/workflows/smoke.yml) validates the live homepage and a missing-page response, significant security-header values on both (including the accepted compatibility policy), and HTTP 200 responses from sitemap and robots. Its dependent browser job installs dependencies, builds the route inventory, and checks the hosted policy and error recovery in Chromium. It runs daily and manually, and on pushes to `main` after the official Cloudflare Pages check succeeds for that commit. This monitors a completed deployment; it does not gate deployment.
 

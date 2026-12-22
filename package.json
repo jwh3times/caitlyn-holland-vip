@@ -9,6 +9,7 @@
     "benchmark:csp": "node benchmarks/hash-csp.mjs",
     "bootstrap:private": "node scripts/bootstrap-private.mjs",
     "preview": "serve out -l 41900",
+    "preview:worker": "wrangler dev --port 41901",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
     "format": "prettier --write .",
@@ -75,6 +76,7 @@
     "serve": "14.2.8",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "^4.177.0"
   }
 }
