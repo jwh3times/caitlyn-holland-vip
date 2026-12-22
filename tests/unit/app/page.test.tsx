@@ -20,6 +20,7 @@ describe("Home page", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Get In Touch" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Where I raise my hand" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "The rest of my story" })).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
 
     expect([...document.querySelectorAll("main > section")].map((section) => section.id)).toEqual([
@@ -28,6 +29,7 @@ describe("Home page", () => {
       "skills",
       "experience",
       "leadership",
+      "off-the-clock",
       "contact",
     ]);
   });
