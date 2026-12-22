@@ -36,8 +36,21 @@ async function expectFullExperience(page: Page) {
   }
 }
 
+async function expectFullLeadership(page: Page) {
+  const section = page.getByRole("region", { name: "Where I raise my hand" });
+  await expect(section.getByRole("button")).toHaveCount(0);
+  const entries = section.getByRole("listitem");
+  await expect(entries).toHaveCount(9);
+  for (const entry of await entries.all()) await expect(entry).toBeVisible();
+}
+
 test.describe("Without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("shows all leadership entries without filters", async ({ page }) => {
+    await page.goto("/");
+    await expectFullLeadership(page);
+  });
 
   test("exposes the complete SAS history without controls", async ({ page }) => {
     await page.goto("/");
@@ -58,6 +71,14 @@ test.describe("Without JavaScript", () => {
 test.describe("Homepage", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
+  });
+
+  test("prints the full leadership record after filtering", async ({ page }) => {
+    const section = page.getByRole("region", { name: "Where I raise my hand" });
+    await section.getByRole("button", { name: "Meredith College 2" }).click();
+    await expect(section.getByRole("listitem")).toHaveCount(2);
+    await page.emulateMedia({ media: "print" });
+    await expectFullLeadership(page);
   });
 
   test("prints every role regardless of the selected year", async ({ page }) => {
@@ -91,49 +112,24 @@ test.describe("Homepage", () => {
   });
 
   test("should display all main sections", async ({ page }) => {
-    await expect(page.locator("#about")).toBeVisible();
-    await expect(page.locator("#skills")).toBeVisible();
-    await expect(page.locator("#experience")).toBeVisible();
-    await expect(page.locator("#contact")).toBeVisible();
-
-    await expect(page.locator("main > section")).toHaveCount(5);
+    const sections = page.locator("main > section");
+    await expect(sections).toHaveCount(6);
     await expect(
-      page.locator("main > section").evaluateAll((sections) => sections.map(({ id }) => id))
-    ).resolves.toEqual(["", "about", "skills", "experience", "contact"]);
+      sections.evaluateAll((items) => items.map((section) => section.id))
+    ).resolves.toEqual(["", "about", "skills", "experience", "leadership", "contact"]);
+    for (const section of await sections.all()) await expect(section).toBeVisible();
   });
 
   test("should have working navigation links", async ({ page, isMobile }) => {
-    if (isMobile) {
-      const menuButton = page.locator('button[aria-label="Open menu"]');
-      if (await menuButton.isVisible()) {
-        await menuButton.click();
-      }
+    const nav = page.getByRole("navigation");
+    for (const name of ["About", "Skills", "Experience", "Leadership", "Contact"]) {
+      if (isMobile) await nav.getByRole("button", { name: "Open menu" }).click();
+      const link = nav.getByRole("link", { name, exact: true });
+      const anchor = `#${name.toLowerCase()}`;
+      await expect(link).toHaveAttribute("href", anchor);
+      await link.click();
+      await expect(page.locator(anchor)).toBeInViewport();
     }
-
-    await page.locator('nav a[href="#about"]:visible').first().click();
-    await expect(page.locator("#about")).toBeInViewport();
-
-    if (isMobile) {
-      await page.locator('button[aria-label="Open menu"]').click();
-    }
-    await page.locator('nav a[href="#skills"]:visible').first().click();
-    await expect(page.locator("#skills")).toBeInViewport();
-
-    if (isMobile) {
-      await page.locator('button[aria-label="Open menu"]').click();
-    }
-    await page.locator('nav a[href="#experience"]:visible').first().click();
-    await expect(page.locator("#experience")).toBeInViewport();
-
-    if (isMobile) {
-      const menuButton = page.locator('button[aria-label="Open menu"]');
-      if (await menuButton.isVisible()) {
-        await menuButton.click();
-      }
-    }
-
-    await page.locator('nav a[href="#contact"]:visible').first().click();
-    await expect(page.locator("#contact")).toBeInViewport();
   });
 
   test("should have a working email link in contact section", async ({ page }) => {

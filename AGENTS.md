@@ -90,7 +90,7 @@ npx playwright test tests/e2e/homepage.spec.ts
 npx playwright test --project=chromium
 ```
 
-E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and an interactive state with a leadership practice selected, a strength card flipped and an earlier SAS role selected. The homepage tests check that all four roles appear in full without timeline controls in print and with JavaScript disabled. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
+E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and an interactive state with a leadership practice selected, a strength card flipped and an earlier SAS role selected. The homepage tests follow all five navigation links on desktop and mobile. In print and with JavaScript disabled, they check that all four SAS roles and all nine leadership entries appear without timeline controls or filters. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
 
 ## CI/CD
 
@@ -111,10 +111,10 @@ entry in [.github/dependabot.yml](.github/dependabot.yml) maintains their update
 
 ## Architecture
 
-**Single-page layout:** `app/page.tsx` composes the full page from five sections (`HeroSection` → `AboutSection` → `SkillsSection` → `ExperienceSection` → `ContactSection`) wrapped by `Navigation` and `Footer`. All sections are in [components/sections/](components/sections/) and exported via [components/sections/index.ts](components/sections/index.ts). Sections use `id` anchors (`#about`, `#skills`, `#experience`, `#contact`) that match the navigation links in [components/navigation.tsx](components/navigation.tsx).
+**Single-page layout.** `app/page.tsx` composes the full page from six sections (`HeroSection` → `AboutSection` → `SkillsSection` → `ExperienceSection` → `LeadershipSection` → `ContactSection`) wrapped by `Navigation` and `Footer`. All sections are in [components/sections/](components/sections/) and exported via [components/sections/index.ts](components/sections/index.ts). Sections use `id` anchors (`#about`, `#skills`, `#experience`, `#leadership`, `#contact`) that match the navigation links in [components/navigation.tsx](components/navigation.tsx).
 
-**About:** [AboutSection](components/sections/AboutSection.tsx) renders the biography, education,
-and leadership record. Its two client components use keyboard-accessible buttons.
+**About.** [AboutSection](components/sections/AboutSection.tsx) renders the biography and education.
+Its two client components use keyboard-accessible buttons.
 [HowILead](components/sections/HowILead.tsx) lets visitors select one practice at a time and
 announces its explanation through a status region. Each ranked [CliftonStrengths](components/sections/CliftonStrengths.tsx)
 card flips independently, with no transition under reduced motion. Keep the explanations and
@@ -131,8 +131,14 @@ sizes the radio labels by months in each role, counting the current role through
 [globals.css](app/globals.css) hides the controls and overrides Tailwind’s `hidden` rule in the
 base layer to show every role.
 
-**Hero:** [HeroSection](components/sections/HeroSection.tsx) owns the two tenure figures and
-uses `leadershipCount` from [AboutSection](components/sections/AboutSection.tsx) for the third.
+**Leadership.** [LeadershipSection](components/sections/LeadershipSection.tsx) owns the nine
+entries in “Where I raise my hand” at `#leadership`. [LeadershipFilters](components/sections/LeadershipFilters.tsx)
+uses the same list for the filter counts and the cards. All is selected initially. Visitors can
+narrow the list to Communities, Programs or Meredith College. In print and without JavaScript,
+[globals.css](app/globals.css) hides the filters and shows every entry.
+
+**Hero.** [HeroSection](components/sections/HeroSection.tsx) owns the two tenure figures and
+uses `leadershipCount` from [LeadershipSection](components/sections/LeadershipSection.tsx) for the third.
 [HeroWord](components/sections/HeroWord.tsx) advances every four seconds. Focus or a reduced-motion
 preference pauses rotation while keeping manual activation available. With JavaScript disabled,
 CSS shows all descriptors together and hides the button. Keep the homepage visible without
