@@ -171,7 +171,7 @@ security baseline and Cloudflare's 2,000-character line limit hold; it does not 
 Script `unsafe-inline` is an accepted CSP limitation for Next.js bootstrap/hydration,
 the next-themes pre-paint initializer, and Cloudflare JavaScript Detections, aligned with
 holland.vip's accepted compatibility policy. The Analytics script host and beacon connections
-are explicitly allowed; `base-uri 'self'`, `object-src 'none'`, `form-action 'self'`, and
+are explicitly allowed; `base-uri 'self'`, `object-src 'none'`, `form-action 'none'`, and
 framing restrictions remain. Inline styles remain allowed for theme transitions.
 Static export does not force this exception: hashes are feasible but conflict with changing
 edge scripts. Revisit stronger script policy for both sites together; generic CSP advice alone

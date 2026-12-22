@@ -185,6 +185,9 @@ theme initializer, Cloudflare JSD, and Analytics. Static export does not force
 this exception: the hash experiments establish feasibility and its tradeoffs.
 Unapproved inline scripts can execute under this accepted policy.
 
+_2026-12-22:_ `form-action` is now `'none'` on both sites, since neither has a form
+([jwh3times/holland-vip#364](https://github.com/jwh3times/holland-vip/issues/364)).
+
 Production builds copy `public/_headers` unchanged and run the read-only
 [export validator](../../scripts/validate-export-headers.mjs). CI and smoke verify
 the explicit compatibility policy, reject stale hashes/nonces and script overrides,

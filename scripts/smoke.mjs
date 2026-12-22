@@ -73,7 +73,7 @@ export function validateSecurityHeaders(headers) {
     "connect-src": ["'self'", "https://cloudflareinsights.com"],
     "frame-ancestors": ["'self'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    "form-action": ["'none'"],
     "object-src": ["'none'"],
   };
   for (const [name, allowed] of Object.entries(expected)) {

@@ -73,6 +73,23 @@ describe("deployed security policy", () => {
   });
 
   it.each([
+    ["img-src", "'self' data: blob:"],
+    ["img-src", "'self' blob:"],
+    ["form-action", "'self'"],
+  ])("rejects %s %s, looser than the policy agreed for both sites", (directive, sources) => {
+    const headers = policy();
+    headers.set(
+      "content-security-policy",
+      headers
+        .get("content-security-policy")!
+        .replace(new RegExp(`${directive} [^;]+`), `${directive} ${sources}`)
+    );
+    expect(validateSecurityHeaders(headers)).toEqual([
+      `CSP ${directive} is missing or exceeds the allowed sources`,
+    ]);
+  });
+
+  it.each([
     "script-src 'unsafe-eval'",
     "script-src-elem 'unsafe-inline'",
     "script-src-attr 'unsafe-inline'",
