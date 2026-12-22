@@ -63,6 +63,7 @@ describe("build manifest", () => {
     ["no attempt", { GITHUB_RUN_ID: "7012345678" }],
     ["a malformed run", { ...RUN, GITHUB_RUN_ID: "latest" }],
     ["a run that only starts with a number", { ...RUN, GITHUB_RUN_ID: "123abc" }],
+    ["a run that only ends with a number", { ...RUN, GITHUB_RUN_ID: "abc123" }],
     ["an attempt before the first", { ...RUN, GITHUB_RUN_ATTEMPT: "0" }],
   ])("refuses a build with %s", async (_, env) => {
     await expect(writeBuildManifest(out, env)).rejects.toThrow("GITHUB_RUN_");

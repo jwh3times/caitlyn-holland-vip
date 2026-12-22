@@ -120,6 +120,18 @@ describe("Worker deployment verification", () => {
     ).rejects.toThrow("does not serve build");
   });
 
+  it("starts counting again when a request fails between two right answers", async () => {
+    const previous = { body: JSON.stringify({ ...MANIFEST, buildId: "previous" }) };
+    const failure = () => {
+      throw new TypeError("fetch failed");
+    };
+    const right = () => ({});
+    const answers: Array<() => Page> = [right, right, failure, right, right];
+    await expect(
+      verify(site({ "/build.json": () => answers.shift()?.() ?? previous }))
+    ).rejects.toThrow("does not serve build");
+  });
+
   it("fails when the live site serves the build too", async () => {
     // Wrangler reports the targets its own config names, never a domain attached in the dashboard.
     const live = { body: JSON.stringify(MANIFEST) };
@@ -181,6 +193,7 @@ describe("Worker deployment verification", () => {
   it.each([
     ["the custom domain", [URL_, "caitlyn.holland.vip (custom domain)"]],
     ["only the custom domain", ["caitlyn.holland.vip (custom domain)"]],
+    ["a host that only starts like workers.dev", [URL_ + ".example.com"]],
     ["nothing", []],
   ])("fails when the deploy reached %s", async (_, targets) => {
     const deployed = site();
