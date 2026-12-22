@@ -44,8 +44,40 @@ async function expectFullLeadership(page: Page) {
   for (const entry of await entries.all()) await expect(entry).toBeVisible();
 }
 
+test("reduced motion keeps interest cards still and facts keyboard accessible", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const story = page.getByRole("region", { name: "The rest of my story" });
+  const card = story.getByRole("listitem").first();
+  await card.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await card.boundingBox();
+  await card.hover();
+  expect(await card.boundingBox()).toEqual(before);
+  const fact = story.getByRole("status");
+  await expect(fact).toHaveText("I’m a “just one more chapter” kind of reader.");
+  await story.getByRole("button", { name: "Tell me something fun" }).press("Enter");
+  await expect(fact).toHaveText(
+    "I get as much joy from making things as I do from finishing them."
+  );
+});
+
 test.describe("Without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("shows the fun facts without an inert control", async ({ page }) => {
+    await page.goto("/");
+    const story = page.getByRole("region", { name: "The rest of my story" });
+    await expect(story.getByRole("button")).toHaveCount(0);
+    await expect(
+      story.getByText("I’m a “just one more chapter” kind of reader.").filter({ visible: true })
+    ).toHaveCount(1);
+    await expect(
+      story.getByText("I love asking people what they could talk about for hours.")
+    ).toBeVisible();
+  });
 
   test("shows all leadership entries without filters", async ({ page }) => {
     await page.goto("/");
@@ -113,10 +145,18 @@ test.describe("Homepage", () => {
 
   test("should display all main sections", async ({ page }) => {
     const sections = page.locator("main > section");
-    await expect(sections).toHaveCount(6);
+    await expect(sections).toHaveCount(7);
     await expect(
       sections.evaluateAll((items) => items.map((section) => section.id))
-    ).resolves.toEqual(["", "about", "skills", "experience", "leadership", "contact"]);
+    ).resolves.toEqual([
+      "",
+      "about",
+      "skills",
+      "experience",
+      "leadership",
+      "off-the-clock",
+      "contact",
+    ]);
     for (const section of await sections.all()) await expect(section).toBeVisible();
   });
 

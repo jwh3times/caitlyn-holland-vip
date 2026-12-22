@@ -90,7 +90,7 @@ npx playwright test tests/e2e/homepage.spec.ts
 npx playwright test --project=chromium
 ```
 
-E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and an interactive state with a leadership practice selected, a strength card flipped and an earlier SAS role selected. The homepage tests follow all five navigation links on desktop and mobile. In print and with JavaScript disabled, they check that all four SAS roles and all nine leadership entries appear without timeline controls or filters. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
+E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and an interactive state with a leadership practice selected, a strength card flipped and an earlier SAS role selected. The homepage tests follow all five navigation links on desktop and mobile. They check that interest cards stay still on hover under reduced motion, that Enter advances the fun fact and that the facts appear without a button when JavaScript is disabled. In print and with JavaScript disabled, they check that all four SAS roles and all nine leadership entries appear without timeline controls or filters. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
 
 ## CI/CD
 
@@ -111,7 +111,7 @@ entry in [.github/dependabot.yml](.github/dependabot.yml) maintains their update
 
 ## Architecture
 
-**Single-page layout.** `app/page.tsx` composes the full page from six sections (`HeroSection` → `AboutSection` → `SkillsSection` → `ExperienceSection` → `LeadershipSection` → `ContactSection`) wrapped by `Navigation` and `Footer`. All sections are in [components/sections/](components/sections/) and exported via [components/sections/index.ts](components/sections/index.ts). Sections use `id` anchors (`#about`, `#skills`, `#experience`, `#leadership`, `#contact`) that match the navigation links in [components/navigation.tsx](components/navigation.tsx).
+**Single-page layout.** `app/page.tsx` composes the full page from seven sections (`HeroSection` → `AboutSection` → `SkillsSection` → `ExperienceSection` → `LeadershipSection` → `OffTheClockSection` → `ContactSection`) wrapped by `Navigation` and `Footer`. All sections are in [components/sections/](components/sections/) and exported via [components/sections/index.ts](components/sections/index.ts). [Navigation](components/navigation.tsx) links to `#about`, `#skills`, `#experience`, `#leadership` and `#contact`. The `#off-the-clock` anchor is available by direct link only.
 
 **About.** [AboutSection](components/sections/AboutSection.tsx) renders the biography and education.
 Its two client components use keyboard-accessible buttons.
@@ -136,6 +136,14 @@ entries in “Where I raise my hand” at `#leadership`. [LeadershipFilters](com
 uses the same list for the filter counts and the cards. All is selected initially. Visitors can
 narrow the list to Communities, Programs or Meredith College. In print and without JavaScript,
 [globals.css](app/globals.css) hides the filters and shows every entry.
+
+**Off the clock.** [OffTheClockSection](components/sections/OffTheClockSection.tsx) renders four
+first-person interest cards. [FunFacts](components/sections/FunFacts.tsx) shows the first fact
+initially. “Tell me something fun” advances through the list, wraps to the first fact and announces
+each change through a polite status region. In print and without JavaScript, [globals.css](app/globals.css)
+shows all facts together and hides the button. Card tilt and star twinkles run only when visitors
+allow motion. Keep family details out, mention Disney and Harry Potter in text only and name a
+book only if Caitlyn supplies the title (#373).
 
 **Hero.** [HeroSection](components/sections/HeroSection.tsx) owns the two tenure figures and
 uses `leadershipCount` from [LeadershipSection](components/sections/LeadershipSection.tsx) for the third.
@@ -180,7 +188,7 @@ the production policy.
   results in [docs/research/tailwind-webpack-nextjs-benchmark.md](docs/research/tailwind-webpack-nextjs-benchmark.md), then retain the regression coverage in [tests/unit/tailwind-config.test.ts](tests/unit/tailwind-config.test.ts).
 - [app/globals.css](app/globals.css) defines the Amethyst & Gold theme tokens for light and dark mode.
   Pair each fill with its foreground (`bg-accent` with `text-on-accent`, `bg-gold` with `text-on-gold`
-  for the theme toggle, `bg-band` with `text-on-band` for the hero figures and footer). Skill badges use `bg-soft text-accent`.
+  for the theme toggle and interest icons, `bg-band` with `text-on-band` for the hero figures and footer). Skill badges use `bg-soft text-accent`.
   Keep the light and dark `themeColor` values in [app/layout.tsx](app/layout.tsx) aligned with `--background`.
 - The layout loads Jost for body copy, Playball for the name and section titles (`font-display`),
   and Poppins for navigation, buttons and labels (`font-ui`). Use `section-title` for section headings
@@ -204,7 +212,7 @@ the production policy.
   [lib/structured-data.ts](lib/structured-data.ts); its professional facts must stay aligned with
   the published page copy. Unit tests cover the serializer, and the SEO Playwright spec asserts
   the rendered metadata and structured-data script.
-- The site's copy follows Caitlyn's résumé (#347), with two exceptions the owner set. It leaves out
+- The site's professional copy follows Caitlyn's résumé (#347), with two exceptions the owner set. It leaves out
   employer-internal figures (hour counts, cost percentages, initiative counts) and SAS-internal
   shorthand. It never publishes her phone number, work email or city, on the page or in the
   JSON-LD: contact stays the personal email in `ContactSection` plus LinkedIn.

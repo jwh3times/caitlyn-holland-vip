@@ -157,13 +157,15 @@
 }
 
 @media screen and (scripting: enabled) {
-  .about-static {
+  .about-static,
+  .facts-static {
     display: none;
   }
 }
 
 @media print, (scripting: none) {
   .about-interactive,
+  .facts-interactive,
   .experience-controls,
   .leadership-controls {
     display: none;
@@ -185,6 +187,29 @@
 @media (prefers-reduced-motion: no-preference) {
   .hero-gold {
     animation: morph-gold 9s ease-in-out infinite alternate;
+  }
+
+  .story-card {
+    transition: transform 200ms ease-out;
+  }
+
+  .story-card:hover {
+    transform: translateY(-0.25rem) rotate(-1.5deg);
+  }
+
+  #off-the-clock:is(:hover, :focus-within) .story-star {
+    animation: story-twinkle 1.6s ease-in-out 2;
+  }
+
+  #off-the-clock:is(:hover, :focus-within) .story-star:last-child {
+    animation-delay: 400ms;
+  }
+}
+
+@keyframes story-twinkle {
+  50% {
+    transform: scale(0.7) rotate(30deg);
+    opacity: 0.5;
   }
 }
 
