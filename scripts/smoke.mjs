@@ -7,6 +7,9 @@ import { pathToFileURL } from "node:url";
  * @typedef {(milliseconds: number) => Promise<void>} Sleep
  */
 
+/** A path no page has, for checking the error page. */
+export const MISSING_PAGE = "/__smoke_missing_page__";
+
 /** Validate the site's policy baseline independently of the deployed values. */
 export function validateSecurityHeaders(headers) {
   const errors = [];
@@ -113,7 +116,7 @@ export function validateSecurityHeaders(headers) {
 }
 
 /** GET with bounded retries and no redirect following, including on sitemap/robots. */
-async function request(url, { fetchImpl, sleep }, options = {}) {
+export async function request(url, { fetchImpl, sleep }, options = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
       const response = await fetchImpl(new URL(url), {
@@ -141,7 +144,7 @@ export async function checkSite({
 } = {}) {
   const cases = [
     ["/", 200, "Caitlyn Holland", true],
-    ["/__smoke_missing_page__", 404, "Page Not Found", true],
+    [MISSING_PAGE, 404, "Page Not Found", true],
     ["/sitemap.xml", 200, null, false],
     ["/robots.txt", 200, null, false],
   ];

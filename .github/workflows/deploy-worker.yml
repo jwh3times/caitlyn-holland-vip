@@ -5,8 +5,9 @@ name: Deploy Worker
 # route or custom domain, so a run changes the workers.dev deployment and nothing a visitor sees.
 #
 # The export is built and tested once without credentials, then uploaded unchanged. Only the two
-# Wrangler steps see the Cloudflare credentials, which the `caitlyn-production` environment holds
-# and releases to main alone.
+# Wrangler steps see the Cloudflare credentials. They belong in the `caitlyn-production` environment,
+# whose deployment branches must be limited to main before they are added: the `main` condition below
+# is only as strong as the branch the workflow runs from.
 
 on:
   workflow_dispatch:
@@ -119,7 +120,9 @@ jobs:
           "$RUNNER_TEMP/deployment.json"
           "$RUNNER_TEMP/deployment-record.json"
 
+      # A deployment that failed verification is live on workers.dev all the same.
       - name: Keep the deployment record
+        if: always() && steps.verify.outcome != 'skipped'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: worker-deployment-record

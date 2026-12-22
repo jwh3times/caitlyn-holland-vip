@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { verifyWorker } from "../../../scripts/verify-worker.mjs";
+import { readDeployment, verifyWorker } from "../../../scripts/verify-worker.mjs";
+import { declaredHeaders, WORKERS_DEV } from "./declared-headers";
 
 const URL_ = "https://caitlyn-holland-vip.example.workers.dev";
+const LIVE = "https://caitlyn.holland.vip";
 const VERSION = "095f00a7-23a7-43b7-a227-e4c97cab5f22";
 const DEPLOYMENT = "1a88955c-2fbd-4a72-9d9b-3ba1e59842f2";
 const MANIFEST = {
@@ -33,20 +34,20 @@ const output = (deploy: object = {}) =>
 const status = (versions = [{ version_id: VERSION, percentage: 100 }]) =>
   JSON.stringify({ id: DEPLOYMENT, source: "wrangler", strategy: "percentage", versions });
 
-const siteHeaders = readFileSync("public/_headers", "utf8")
-  .split(/\r?\n/)
-  .filter((line) => /^\s+\S+:/.test(line))
-  .map((line): [string, string] => {
-    const colon = line.indexOf(":");
-    return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
-  });
+const siteHeaders = [...declaredHeaders(), ...declaredHeaders(WORKERS_DEV)];
 
 type Page = { status?: number; body?: string; headers?: Record<string, string | null> };
 
-/** A deployed site; `pages` replaces what it answers on a path. */
-function site(pages: Record<string, Page | (() => Page)> = {}) {
+/**
+ * A deployed site; `pages` replaces what it answers on a path. The live site has no manifest while
+ * Pages serves it; `live` replaces that answer.
+ */
+function site(pages: Record<string, Page | (() => Page)> = {}, live: Page = { status: 404 }) {
   const fetchImpl = vi.fn(async (input: URL | string) => {
     const { origin, pathname } = new URL(input);
+    if (origin === LIVE && pathname === "/build.json") {
+      return new Response(live.body ?? "<h1>Page Not Found</h1>", { status: live.status ?? 200 });
+    }
     expect(origin).toBe(URL_);
     const normal: Record<string, Page> = {
       "/": { body: "<title>Caitlyn Holland</title>" },
@@ -68,27 +69,35 @@ function site(pages: Record<string, Page | (() => Page)> = {}) {
   return { fetchImpl, sleep: vi.fn(async () => {}) };
 }
 
-const verify = (deployed = site(), input: { output?: string; status?: string } = {}) =>
-  verifyWorker({
-    output: output(),
-    status: status(),
-    manifest: MANIFEST,
-    attempts: 3,
-    ...input,
-    ...deployed,
-  });
+const read = (input: { output?: string; status?: string } = {}) =>
+  readDeployment({ output: output(), status: status(), manifest: MANIFEST, ...input });
+
+const verify = async (deployed = site(), input: { output?: string; status?: string } = {}) =>
+  verifyWorker({ deployment: read(input), attempts: 6, ...deployed });
 
 describe("Worker deployment verification", () => {
-  it("ties the build to the Worker version and deployment that serve it", async () => {
-    expect(await verify()).toEqual({
+  it("ties the build to the Worker version and deployment, before anything is checked", () => {
+    const targets = ["caitlyn.holland.vip (custom domain)"];
+    expect(read({ output: output({ targets }) })).toEqual({
       build: MANIFEST,
       worker: {
         name: "caitlyn-holland-vip",
         versionId: VERSION,
         deploymentId: DEPLOYMENT,
-        url: URL_,
+        traffic: [{ versionId: VERSION, percentage: 100 }],
+        targets,
       },
     });
+  });
+
+  it("records nothing about the person who deployed", () => {
+    const { versions } = JSON.parse(status());
+    const authored = JSON.stringify({ id: DEPLOYMENT, author_email: "a@example.com", versions });
+    expect(JSON.stringify(read({ status: authored }))).not.toContain("a@example.com");
+  });
+
+  it("returns the address of a verified deployment", async () => {
+    expect(await verify()).toBe(URL_);
   });
 
   it("waits while the previous build, or nothing yet, answers", async () => {
@@ -97,11 +106,37 @@ describe("Worker deployment verification", () => {
         throw new TypeError("fetch failed");
       },
       () => ({ body: JSON.stringify({ ...MANIFEST, buildId: "previous" }) }),
-      () => ({}),
     ];
-    const deployed = site({ "/build.json": () => answers.shift()!() });
-    await expect(verify(deployed)).resolves.toBeDefined();
-    expect(deployed.sleep).toHaveBeenCalledTimes(2);
+    const deployed = site({ "/build.json": () => answers.shift()?.() ?? {} });
+    await expect(verify(deployed)).resolves.toBe(URL_);
+    expect(deployed.sleep).toHaveBeenCalledTimes(4);
+  });
+
+  it("starts counting again when the previous build answers between two right answers", async () => {
+    const previous = { body: JSON.stringify({ ...MANIFEST, buildId: "previous" }) };
+    const answers: Page[] = [{}, {}, previous, {}, {}];
+    await expect(
+      verify(site({ "/build.json": () => answers.shift() ?? previous }))
+    ).rejects.toThrow("does not serve build");
+  });
+
+  it("fails when the live site serves the build too", async () => {
+    // Wrangler reports the targets its own config names, never a domain attached in the dashboard.
+    const live = { body: JSON.stringify(MANIFEST) };
+    await expect(verify(site({}, live))).rejects.toThrow(`${LIVE} must not serve this build`);
+  });
+
+  it("passes when the live site has a build of its own", async () => {
+    const live = { body: JSON.stringify({ ...MANIFEST, buildId: "live" }) };
+    await expect(verify(site({}, live))).resolves.toBe(URL_);
+  });
+
+  it("rides out one failed request while checking search and analytics", async () => {
+    let visits = 0;
+    // The smoke checks make the first visit.
+    const flaky = site({ "/": () => (++visits === 2 ? { status: 503 } : {}) });
+    await expect(verify(flaky)).resolves.toBe(URL_);
+    expect(visits).toBe(3);
   });
 
   it.each([
