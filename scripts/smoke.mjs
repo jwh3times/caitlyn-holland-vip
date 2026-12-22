@@ -29,6 +29,10 @@ export function validateSecurityHeaders(headers) {
     "X-Frame-Options must be SAMEORIGIN or DENY"
   );
   check(
+    headers.get("x-dns-prefetch-control")?.trim().toLowerCase() === "on",
+    "X-DNS-Prefetch-Control must be on"
+  );
+  check(
     ["no-referrer", "same-origin", "strict-origin", "strict-origin-when-cross-origin"].includes(
       headers.get("referrer-policy")?.trim().toLowerCase()
     ),
@@ -73,7 +77,7 @@ export function validateSecurityHeaders(headers) {
     "connect-src": ["'self'", "https://cloudflareinsights.com"],
     "frame-ancestors": ["'self'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    "form-action": ["'none'"],
     "object-src": ["'none'"],
   };
   for (const [name, allowed] of Object.entries(expected)) {
@@ -83,10 +87,20 @@ export function validateSecurityHeaders(headers) {
       `CSP ${name} is missing or exceeds the allowed sources`
     );
   }
-  for (const name of ["script-src-elem", "script-src-attr"]) {
+  const scriptOverrides = ["script-src-elem", "script-src-attr"];
+  const styleOverrides = ["style-src-elem", "style-src-attr"];
+  for (const name of directives.keys()) {
+    check(
+      Object.hasOwn(expected, name) ||
+        scriptOverrides.includes(name) ||
+        styleOverrides.includes(name),
+      `Unexpected CSP directive: ${name}`
+    );
+  }
+  for (const name of scriptOverrides) {
     check(!directives.has(name), `CSP ${name} overrides the accepted compatibility policy`);
   }
-  for (const name of ["style-src-elem", "style-src-attr"]) {
+  for (const name of styleOverrides) {
     if (!directives.has(name)) continue;
     check(
       directives

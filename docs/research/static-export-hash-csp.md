@@ -185,6 +185,12 @@ theme initializer, Cloudflare JSD, and Analytics. Static export does not force
 this exception: the hash experiments establish feasibility and its tradeoffs.
 Unapproved inline scripts can execute under this accepted policy.
 
+_2026-12-22:_ This policy's `form-action` is now `'none'`, since the site has no form. The root
+site's `form-action` was already `'none'`
+([jwh3times/holland-vip#364](https://github.com/jwh3times/holland-vip/issues/364)). The export
+validator and smoke check also reject any CSP directive the policy does not declare, apart from
+`style-src-elem` and `style-src-attr` overrides limited to `'self'`, `'unsafe-inline'` and `'none'`.
+
 Production builds copy `public/_headers` unchanged and run the read-only
 [export validator](../../scripts/validate-export-headers.mjs). CI and smoke verify
 the explicit compatibility policy, reject stale hashes/nonces and script overrides,
