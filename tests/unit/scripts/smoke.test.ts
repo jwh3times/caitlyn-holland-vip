@@ -11,6 +11,15 @@ const headerEntries = readFileSync("public/_headers", "utf8")
     return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
   });
 const policy = () => new Headers(headerEntries);
+/** The declared headers with one CSP directive replaced, or removed by an empty replacement. */
+const policyWith = (directive: string, replacement: string) => {
+  const headers = policy();
+  headers.set(
+    "content-security-policy",
+    headers.get("content-security-policy")!.replace(new RegExp(`${directive} [^;]+`), replacement)
+  );
+  return headers;
+};
 
 describe("deployed security policy", () => {
   it("accepts the production baseline", () => {
@@ -61,13 +70,7 @@ describe("deployed security policy", () => {
     "object-src",
   ])("rejects a broadened or missing %s directive", (directive) => {
     for (const replacement of [`${directive} *`, ""]) {
-      const headers = policy();
-      headers.set(
-        "content-security-policy",
-        headers
-          .get("content-security-policy")!
-          .replace(new RegExp(`${directive} [^;]+`), replacement)
-      );
+      const headers = policyWith(directive, replacement);
       expect(validateSecurityHeaders(headers).length).toBeGreaterThan(0);
     }
   });
@@ -77,16 +80,28 @@ describe("deployed security policy", () => {
     ["img-src", "'self' blob:"],
     ["form-action", "'self'"],
   ])("rejects %s %s, looser than the policy agreed for both sites", (directive, sources) => {
-    const headers = policy();
-    headers.set(
-      "content-security-policy",
-      headers
-        .get("content-security-policy")!
-        .replace(new RegExp(`${directive} [^;]+`), `${directive} ${sources}`)
-    );
+    const headers = policyWith(directive, `${directive} ${sources}`);
     expect(validateSecurityHeaders(headers)).toEqual([
       `CSP ${directive} is missing or exceeds the allowed sources`,
     ]);
+  });
+
+  it.each(["worker-src", "frame-src", "media-src", "manifest-src"])(
+    "rejects %s, which the policy does not declare",
+    (directive) => {
+      const headers = policy();
+      headers.set(
+        "content-security-policy",
+        `${headers.get("content-security-policy")}; ${directive} *`
+      );
+      expect(validateSecurityHeaders(headers)).toEqual([`Unexpected CSP directive: ${directive}`]);
+    }
+  );
+
+  it.each(["", "off"])("rejects X-DNS-Prefetch-Control set to '%s'", (value) => {
+    const headers = policy();
+    headers.set("x-dns-prefetch-control", value);
+    expect(validateSecurityHeaders(headers)).toEqual(["X-DNS-Prefetch-Control must be on"]);
   });
 
   it.each([
