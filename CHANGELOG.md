@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.19.1] - 2026-12-22
+
+### Changed
+
+- chore: bump `actions/create-github-app-token` from `3.4.0` to `3.5.0` in the actions-minor-and-patch group (#384)
+
 ## [1.19.0] - 2026-12-21
 
 ### Added
