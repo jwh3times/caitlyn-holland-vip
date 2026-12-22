@@ -67,6 +67,17 @@ test("reduced motion keeps interest cards still and facts keyboard accessible", 
 test.describe("Without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
+  test("keeps contact links usable without a topic picker", async ({ page }) => {
+    await page.goto("/");
+    const contact = page.getByRole("region", { name: "Get In Touch" });
+    await expect(contact.getByRole("link", { name: "Send Me an Email" })).toHaveAttribute(
+      "href",
+      "mailto:caitlyn@holland.vip?subject=Just%20saying%20hi"
+    );
+    await expect(contact.getByRole("link", { name: "LinkedIn" })).toBeVisible();
+    await expect(contact.getByRole("button")).toHaveCount(0);
+  });
+
   test("shows the fun facts without an inert control", async ({ page }) => {
     await page.goto("/");
     const story = page.getByRole("region", { name: "The rest of my story" });
@@ -172,8 +183,23 @@ test.describe("Homepage", () => {
     }
   });
 
-  test("should have a working email link in contact section", async ({ page }) => {
-    const emailLink = page.locator('a[href="mailto:caitlyn@holland.vip"]');
-    await expect(emailLink).toBeVisible();
+  test("sets the email subject from the keyboard", async ({ page }) => {
+    const topics = page.getByRole("group", { name: "Email topic" });
+    const choice = topics.getByRole("button", { name: "Women in tech" });
+    await choice.press("Enter");
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("link", { name: "Send Me an Email" })).toHaveAttribute(
+      "href",
+      "mailto:caitlyn@holland.vip?subject=Women%20in%20tech"
+    );
+  });
+
+  test("returns focus and scroll to the top from the footer", async ({ page }) => {
+    const link = page.getByRole("link", { name: "Back to top" });
+    await link.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await link.press("Enter");
+    await expect(page.locator("#top")).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 });

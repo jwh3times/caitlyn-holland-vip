@@ -90,6 +90,8 @@ export default function RootLayout({
 }>) {
   return (
     <html
+      id="top"
+      tabIndex={-1}
       lang="en"
       className={cn(jost.variable, playball.variable, poppins.variable)}
       suppressHydrationWarning

@@ -90,7 +90,7 @@ npx playwright test tests/e2e/homepage.spec.ts
 npx playwright test --project=chromium
 ```
 
-E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and an interactive state with a leadership practice selected, a strength card flipped and an earlier SAS role selected. The homepage tests follow all five navigation links on desktop and mobile. They check that interest cards stay still on hover under reduced motion, that Enter advances the fun fact and that the facts appear without a button when JavaScript is disabled. In print and with JavaScript disabled, they check that all four SAS roles and all nine leadership entries appear without timeline controls or filters. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
+E2E specs in [tests/e2e/](tests/e2e/) cover homepage rendering, navigation, theme toggling and persistence across reloads, the mobile menu, SEO metadata, the favicon links and Person JSON-LD, and WCAG 2.1 A/AA accessibility audits for the default page, open mobile disclosure, dark theme, and an interactive state with a leadership practice selected, a strength card flipped and an earlier SAS role selected. The homepage tests follow all five navigation links on desktop and mobile. They verify that keyboard selection changes the email subject, both contact links remain available without JavaScript and “Back to top” returns focus and scroll to the page start. They check that interest cards stay still on hover under reduced motion, that Enter advances the fun fact and that the facts appear without a button when JavaScript is disabled. In print and with JavaScript disabled, they check that all four SAS roles and all nine leadership entries appear without timeline controls or filters. At 375px wide, the homepage test checks for horizontal overflow after fonts load and verifies that the theme toggle measures at least 44 × 44 CSS pixels. Theme tests emulate a light system color scheme so stored user choices and accessible toggle state are deterministic. Locally all five browser/device projects run; **CI runs the desktop Chromium and Mobile Chrome (Pixel 5) projects with one worker**.
 
 ## CI/CD
 
@@ -144,6 +144,15 @@ each change through a polite status region. In print and without JavaScript, [gl
 shows all facts together and hides the button. Card tilt and star twinkles run only when visitors
 allow motion. Keep family details out, mention Disney and Harry Potter in text only and name a
 book only if Caitlyn supplies the title (#373).
+
+**Contact and footer.** [ContactSection](components/sections/ContactSection.tsx) renders
+[ContactTopics](components/sections/ContactTopics.tsx) at `#contact`. Exactly one of five topic
+buttons reports `aria-pressed="true"`. Its label becomes the URL-encoded email subject, initially
+“Just saying hi”. In print and without JavaScript, [globals.css](app/globals.css) hides the picker
+and keeps the email and LinkedIn links. The [footer](components/footer.tsx) pairs “xo, Caitlyn”
+in Playball with the copyright line. Keep the `#top` target on the root `<html>` element in
+[app/layout.tsx](app/layout.tsx) with `tabIndex={-1}` so “Back to top” moves keyboard focus as
+well as scrolling.
 
 **Hero.** [HeroSection](components/sections/HeroSection.tsx) owns the two tenure figures and
 uses `leadershipCount` from [LeadershipSection](components/sections/LeadershipSection.tsx) for the third.
@@ -215,7 +224,7 @@ the production policy.
 - The site's professional copy follows Caitlyn's résumé (#347), with two exceptions the owner set. It leaves out
   employer-internal figures (hour counts, cost percentages, initiative counts) and SAS-internal
   shorthand. It never publishes her phone number, work email or city, on the page or in the
-  JSON-LD: contact stays the personal email in `ContactSection` plus LinkedIn.
+  JSON-LD. Keep the personal email and LinkedIn links in `ContactTopics`.
 - The site icons live in `public/`. [public/icon.svg](public/icon.svg) is the source mark, and
   `favicon.ico`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and
   `apple-touch-icon.png` were generated from it once and committed: no script or build step

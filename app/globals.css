@@ -164,6 +164,7 @@
 }
 
 @media print, (scripting: none) {
+  .contact-topics,
   .about-interactive,
   .facts-interactive,
   .experience-controls,

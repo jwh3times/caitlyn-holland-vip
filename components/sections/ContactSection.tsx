@@ -1,24 +1,18 @@
-import { CtaLink } from "@/components/ui/button";
+import { ContactTopics } from "./ContactTopics";
 
 export function ContactSection() {
   return (
-    <section id="contact" className="section-surface-contrast py-20">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h2 className="section-title mb-6">Get In Touch</h2>
-        <p className="text-lg text-muted mb-8">
-          Feel free to reach out — I&apos;d love to hear from you.
-        </p>
-        <div className="flex flex-wrap gap-4 justify-center">
-          <CtaLink href="mailto:caitlyn@holland.vip">Send Me an Email</CtaLink>
-          <CtaLink
-            href="https://www.linkedin.com/in/caitlyn-holland-debona-93140678/"
-            tone="secondary"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            LinkedIn
-          </CtaLink>
-        </div>
+    <section
+      id="contact"
+      aria-labelledby="contact-title"
+      className="section-surface-contrast scroll-mt-16 py-16 md:py-20"
+    >
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 id="contact-title" className="section-title mb-4">
+          Get In Touch
+        </h2>
+        <p className="text-lg text-muted">I’d love to hear from you.</p>
+        <ContactTopics />
       </div>
     </section>
   );
