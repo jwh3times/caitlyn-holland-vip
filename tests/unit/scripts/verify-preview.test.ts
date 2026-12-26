@@ -1,0 +1,202 @@
+import { describe, expect, it, vi } from "vitest";
+import { checkAuthority, readPreview, verifyPreview } from "../../../scripts/verify-preview.mjs";
+import { declaredHeaders, WORKERS_DEV } from "./declared-headers";
+
+const STABLE = "https://pr-12-caitlyn-holland-vip-preview.example.workers.dev";
+const FIXED = "https://1799a6ff-caitlyn-holland-vip-preview.example.workers.dev";
+const DEPLOYMENT = "1799a6ff-4739-4b46-a984-ab561a8e6613";
+const PREVIEW_ID = "fa5e0fed124d4ef48d2e336f8274608e";
+const SOURCE = { pr: 12, headSha: "a".repeat(40), runId: "7012345678", runAttempt: 1 };
+const MANIFEST = {
+  site: "caitlyn-holland-vip",
+  commit: "c".repeat(40),
+  buildId: "0b0f5c1e-6d0e-4a52-9f6e-0d8f6f1f2a11",
+  builtAt: "2026-12-26T18:00:00.000Z",
+  run: { id: "7012345678", attempt: 1 },
+};
+
+/** The lines `wrangler preview` writes to WRANGLER_OUTPUT_FILE_PATH. */
+const output = (preview: object = {}) =>
+  [
+    { type: "wrangler-session", version: 1, command_line_args: ["preview"] },
+    {
+      type: "preview",
+      version: 1,
+      worker_name: "caitlyn-holland-vip-preview",
+      preview_id: PREVIEW_ID,
+      preview_name: "pr-12",
+      preview_slug: "pr-12",
+      preview_urls: [STABLE],
+      deployment_id: DEPLOYMENT,
+      deployment_urls: [FIXED],
+      ...preview,
+    },
+  ]
+    .map((line) => `${JSON.stringify(line)}\n`)
+    .join("");
+
+/**
+ * Cloudflare's answer for an assets-only preview deployment, as read from a real one: it names its
+ * own placeholder script, and leaves `env` and `bindings` out when there are none.
+ */
+const cloudflare = (change: object = {}) =>
+  vi.fn(async (path: string) => {
+    expect(path).toBe(
+      `/caitlyn-holland-vip-preview/previews/${PREVIEW_ID}/deployments/${DEPLOYMENT}`
+    );
+    return { result: { id: DEPLOYMENT, main_module: "no-op-worker.js", urls: [FIXED], ...change } };
+  });
+
+type Page = { status?: number; body?: string; headers?: Record<string, string> };
+
+/** Both addresses of a preview, and a live site without a manifest; `pages` is keyed by URL. */
+function hosts(pages: Record<string, Page> = {}) {
+  const normal: Record<string, Page> = {
+    "/": { body: "<title>Caitlyn Holland</title>" },
+    "/build.json": { body: JSON.stringify(MANIFEST) },
+    "/sitemap.xml": { body: "<urlset/>" },
+    "/robots.txt": { body: "User-Agent: *" },
+  };
+  const missing = { status: 404, body: "<h1>Page Not Found</h1>" };
+  return vi.fn(async (input: URL | string) => {
+    const { origin, pathname } = new URL(input);
+    if (origin === "https://caitlyn.holland.vip") return new Response("", { status: 404 });
+    expect([STABLE, FIXED]).toContain(origin);
+    const page = { ...(normal[pathname] ?? missing), ...pages[origin + pathname] };
+    const headers = new Headers([...declaredHeaders(), ...declaredHeaders(WORKERS_DEV)]);
+    for (const [name, value] of Object.entries(page.headers ?? {})) headers.set(name, value);
+    return new Response(page.body, { status: page.status ?? 200, headers });
+  });
+}
+
+const read = (preview: object = {}) =>
+  readPreview({ output: output(preview), manifest: MANIFEST, source: SOURCE });
+const verify = ({ preview = {}, api = cloudflare(), pages = {} } = {}) =>
+  verifyPreview({
+    preview: read(preview),
+    cloudflare: api,
+    fetchImpl: hosts(pages),
+    sleep: vi.fn(async () => {}),
+    attempts: 4,
+  });
+
+describe("preview verification", () => {
+  it("ties the build and its pull request to the preview, before anything is checked", () => {
+    expect(read({ worker_name: "another" })).toEqual({
+      source: SOURCE,
+      build: MANIFEST,
+      preview: {
+        worker: "another",
+        name: "pr-12",
+        previewId: PREVIEW_ID,
+        deploymentId: DEPLOYMENT,
+        stableUrls: [STABLE],
+        fixedUrls: [FIXED],
+      },
+    });
+  });
+
+  it("passes a preview that serves the build at both addresses", async () => {
+    await expect(verify()).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["the stable address", STABLE],
+    ["the fixed address", FIXED],
+  ])("fails when %s serves another build", async (_, origin) => {
+    const body = JSON.stringify({ ...MANIFEST, buildId: "another" });
+    await expect(verify({ pages: { [`${origin}/build.json`]: { body } } })).rejects.toThrow(
+      `${origin} does not serve build`
+    );
+  });
+
+  it.each([STABLE, FIXED])("fails when search may index %s", async (origin) => {
+    const headers = { "x-robots-tag": "all" };
+    await expect(verify({ pages: { [`${origin}/`]: { headers } } })).rejects.toThrow("noindex");
+  });
+
+  it("accepts noindex from both Cloudflare and the _headers rule", async () => {
+    const headers = { "x-robots-tag": "noindex, noindex" };
+    await expect(verify({ pages: { [STABLE + "/"]: { headers } } })).resolves.toBeUndefined();
+  });
+
+  it.each([STABLE, FIXED])("fails when %s loads production analytics", async (origin) => {
+    const body = `Caitlyn Holland<script src="https://static.cloudflareinsights.com/beacon.min.js">`;
+    await expect(verify({ pages: { [`${origin}/`]: { body } } })).rejects.toThrow("analytics");
+  });
+
+  it.each([
+    ["env", { env: { ARCHIVE: { type: "r2_bucket", bucket_name: "archive" } } }],
+    ["bindings", { bindings: [{ name: "ARCHIVE", type: "r2_bucket" }] }],
+  ])("fails when Cloudflare reports a binding in %s", async (_, change) => {
+    await expect(verify({ api: cloudflare(change) })).rejects.toThrow("bindings: ARCHIVE");
+  });
+
+  it.each([
+    ["runs a script", { main_module: "worker.js" }],
+    ["does not say what it runs", { main_module: undefined }],
+  ])("fails when the preview %s", async (_, change) => {
+    await expect(verify({ api: cloudflare(change) })).rejects.toThrow("only static files");
+  });
+
+  it.each([
+    ["the production Worker", { worker_name: "caitlyn-holland-vip" }],
+    ["another pull request's preview", { preview_name: "pr-1" }],
+  ])("fails before any request when Wrangler published to %s", async (_, preview) => {
+    const api = cloudflare();
+    await expect(verify({ preview, api })).rejects.toThrow(
+      "must be pr-12 on caitlyn-holland-vip-preview"
+    );
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no stable address", { preview_urls: [] }],
+    ["no fixed address", { deployment_urls: undefined }],
+    ["a custom domain", { preview_urls: [STABLE, "https://pr-12.caitlyn.holland.vip"] }],
+    ["only a custom domain", { preview_urls: ["https://pr-12.caitlyn.holland.vip"] }],
+    ["one address for both", { deployment_urls: [STABLE] }],
+  ])("fails when the preview has %s", async (_, preview) => {
+    await expect(verify({ preview })).rejects.toThrow(
+      "one stable and one fixed workers.dev address"
+    );
+  });
+
+  it("fails when Wrangler recorded no preview", () => {
+    const [session = ""] = output().split("\n");
+    expect(() => readPreview({ output: session, manifest: MANIFEST, source: SOURCE })).toThrow(
+      "recorded no preview"
+    );
+  });
+});
+
+describe("preview authority", () => {
+  /** What the token may read; Cloudflare's role table lets every role that deploys also read. */
+  const token = (statuses: Record<string, number>) =>
+    vi.fn(async (path: string, { allow = [] }: { allow?: number[] } = {}) => {
+      const status = statuses[path] ?? 500;
+      if (allow.includes(status)) return null;
+      if (status !== 200) throw new Error(`GET ${path} answered HTTP ${status}`);
+      return { result: { name: path.slice(1) } };
+    });
+
+  it.each([403, 404])("passes when production is refused with %i", async (status) => {
+    const api = token({ "/caitlyn-holland-vip-preview": 200, "/caitlyn-holland-vip": status });
+    await expect(checkAuthority(api)).resolves.toBeUndefined();
+  });
+
+  it("fails when the credentials reach the production Worker", async () => {
+    const api = token({ "/caitlyn-holland-vip-preview": 200, "/caitlyn-holland-vip": 200 });
+    await expect(checkAuthority(api)).rejects.toThrow("must not reach caitlyn-holland-vip");
+  });
+
+  it("proves nothing with credentials that reach no Worker at all", async () => {
+    const api = token({ "/caitlyn-holland-vip-preview": 403, "/caitlyn-holland-vip": 403 });
+    await expect(checkAuthority(api)).rejects.toThrow("HTTP 403");
+  });
+
+  it("does not take an outage for a refusal", async () => {
+    const api = token({ "/caitlyn-holland-vip-preview": 200, "/caitlyn-holland-vip": 503 });
+    await expect(checkAuthority(api)).rejects.toThrow("HTTP 503");
+  });
+});

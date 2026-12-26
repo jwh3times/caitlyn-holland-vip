@@ -96,6 +96,42 @@ async function waitForBuild({ url, manifest, fetchImpl, sleep, attempts }) {
   throw new Error(`${url} does not serve build ${manifest.buildId}; last wrong answer: ${seen}`);
 }
 
+/** Whether a target is one workers.dev address and nothing else. */
+export const isWorkersDev = (target) => /^https:\/\/[\w-]+\.[\w-]+\.workers\.dev$/.test(target);
+
+/**
+ * Verifies that an address keeps serving this exact build, hidden from search and without
+ * production analytics, that it passes the live-site smoke checks, and that the live site does not
+ * serve the build.
+ *
+ * @param {{
+ *   url: string,
+ *   build: BuildManifest,
+ *   fetchImpl: FetchRequest,
+ *   sleep: Sleep,
+ *   attempts: number,
+ * }} options
+ */
+export async function verifyHosting({ url, build, fetchImpl, sleep, attempts }) {
+  await waitForBuild({ url, manifest: build, fetchImpl, sleep, attempts });
+  await checkSite({ siteUrl: url, fetchImpl, sleep });
+  for (const path of ["/", MISSING_PAGE]) {
+    const response = await request(new URL(path, url), { fetchImpl, sleep });
+    // Cloudflare adds its own to a preview, beside the one from public/_headers.
+    const robots = (response.headers.get("x-robots-tag") ?? "").split(",");
+    assert(
+      robots.some((value) => value.trim() === "noindex"),
+      `${path} must answer noindex`
+    );
+    assert(
+      !(await response.text()).includes("static.cloudflareinsights.com/beacon"),
+      `${path} must not load production analytics`
+    );
+  }
+  const live = await request(new URL(MANIFEST_FILE, LIVE_SITE), { fetchImpl, sleep });
+  assert(!isBuild(live.status, await live.text(), build), `${LIVE_SITE} must not serve this build`);
+}
+
 /**
  * Verifies that a finished deploy serves the build that was tested, hidden from search and without
  * production analytics, passes the live-site smoke checks, and left the live site alone.
@@ -118,7 +154,7 @@ export async function verifyWorker({
   // These are the targets wrangler.jsonc asked for. A domain attached in the dashboard is not among
   // them, which is why the live site is asked as well.
   assert(
-    targets.length === 1 && /^https:\/\/[\w-]+\.[\w-]+\.workers\.dev$/.test(targets[0]),
+    targets.length === 1 && isWorkersDev(targets[0]),
     `The Worker must be published only on workers.dev, not on: ${targets.join(", ") || "nothing"}`
   );
   assert(
@@ -127,18 +163,7 @@ export async function verifyWorker({
   );
 
   const [url] = targets;
-  await waitForBuild({ url, manifest: build, fetchImpl, sleep, attempts });
-  await checkSite({ siteUrl: url, fetchImpl, sleep });
-  for (const path of ["/", MISSING_PAGE]) {
-    const response = await request(new URL(path, url), { fetchImpl, sleep });
-    assert.equal(response.headers.get("x-robots-tag"), "noindex", `${path} must answer noindex`);
-    assert(
-      !(await response.text()).includes("static.cloudflareinsights.com/beacon"),
-      `${path} must not load production analytics`
-    );
-  }
-  const live = await request(new URL(MANIFEST_FILE, LIVE_SITE), { fetchImpl, sleep });
-  assert(!isBuild(live.status, await live.text(), build), `${LIVE_SITE} must not serve this build`);
+  await verifyHosting({ url, build, fetchImpl, sleep, attempts });
   return url;
 }
 
