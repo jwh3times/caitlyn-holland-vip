@@ -157,10 +157,15 @@ describe("preview verification", () => {
     ["a custom domain", { preview_urls: [STABLE, "https://pr-12.caitlyn.holland.vip"] }],
     ["only a custom domain", { preview_urls: ["https://pr-12.caitlyn.holland.vip"] }],
     ["one address for both", { deployment_urls: [STABLE] }],
+    ["text before an address", { preview_urls: [`see ${STABLE}`] }],
   ])("fails when the preview has %s", async (_, preview) => {
     await expect(verify({ preview })).rejects.toThrow(
       "one stable and one fixed workers.dev address"
     );
+  });
+
+  it("fails when Wrangler recorded a preview without its deployment", () => {
+    expect(() => read({ deployment_id: undefined })).toThrow("recorded no preview");
   });
 
   it("fails when Wrangler recorded no preview", () => {
@@ -206,6 +211,10 @@ describe("preview authority", () => {
     await expect(checkAuthority(token({ [PRODUCTION]: 200 }))).rejects.toThrow(
       "must not reach caitlyn-holland-vip"
     );
+  });
+
+  it("does not take a missing Pages address for a refusal", async () => {
+    await expect(checkAuthority(token({ [PAGES]: 404 }))).rejects.toThrow("HTTP 404");
   });
 
   it("proves nothing with credentials that reach no Worker at all", async () => {
