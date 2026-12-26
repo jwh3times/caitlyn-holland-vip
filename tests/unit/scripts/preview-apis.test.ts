@@ -15,9 +15,9 @@ const github = (fetchImpl: ReturnType<typeof answering>) =>
   githubApi({ repository: "jwh3times/caitlyn-holland-vip", token: "token", fetchImpl, sleep });
 
 describe("the APIs behind previews", () => {
-  it("asks Cloudflare about this account's Workers, with the token", async () => {
+  it("asks Cloudflare about this account, with the token", async () => {
     const fetchImpl = answering(200);
-    expect(await cloudflare(fetchImpl)("/a-worker")).toEqual({ status: 200 });
+    expect(await cloudflare(fetchImpl)("/workers/workers/a-worker")).toEqual({ status: 200 });
     const [url, options] = fetchImpl.mock.calls[0]!;
     expect(url.href).toBe(
       `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/workers/a-worker`
@@ -44,9 +44,15 @@ describe("the APIs behind previews", () => {
     await expect(cloudflare(answering(403))("/a", { allow: [404] })).rejects.toThrow("HTTP 403");
   });
 
-  it("asks again after an outage, but never repeats a comment", async () => {
+  it("asks again after an outage, but never posts a comment twice", async () => {
     await expect(github(answering(502, 200))("/pulls/12")).resolves.toEqual({ status: 200 });
     await expect(cloudflare(answering(502, 204))("/a", { method: "DELETE" })).resolves.toBeNull();
+    await expect(
+      github(answering(502, 200))("/issues/comments/1", {
+        method: "PATCH",
+        body: { body: "Hello" },
+      })
+    ).resolves.toEqual({ status: 200 });
     const posting = answering(502, 200);
     await expect(
       github(posting)("/issues/12/comments", { method: "POST", body: { body: "Hello" } })

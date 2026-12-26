@@ -96,11 +96,35 @@ describe("the preview report", () => {
 describe("the preview comment", () => {
   const report = (verified: boolean) =>
     previewReport({ source: SOURCE, record: { ...RECORD, verified }, runUrl: RUN_URL });
+  const unpublished = (headSha: string) => (previous: string) =>
+    previewReport({ source: { ...SOURCE, headSha }, record: null, runUrl: RUN_URL, previous });
+
+  it("keeps the last preview's links while later commits are not published", async () => {
+    const { github, comments } = pullRequest();
+    await writeComment({ github, pr: 12, report: () => report(true) });
+    await writeComment({ github, pr: 12, report: unpublished("d".repeat(40)) });
+    await writeComment({ github, pr: 12, report: unpublished("e".repeat(40)) });
+    const { body } = comments[0]!;
+    expect(body).toContain(`Not published: ${"e".repeat(40)}`);
+    expect(body).not.toContain("d".repeat(40));
+    for (const fact of ["Last published preview", HEAD, STABLE]) {
+      expect(body.split(fact), fact).toHaveLength(2);
+    }
+  });
+
+  it("does not bring back the links of a removed preview", async () => {
+    const { github, comments } = pullRequest();
+    await writeComment({ github, pr: 12, report: () => report(true) });
+    await writeComment({ github, pr: 12, report: removedReport, create: false });
+    await writeComment({ github, pr: 12, report: unpublished(HEAD) });
+    expect(comments[0]!.body).toContain("Not published");
+    expect(comments[0]!.body).not.toContain("Last published preview");
+  });
 
   it("is updated by the next push instead of repeated", async () => {
     const { github, comments } = pullRequest([other(1)]);
-    await writeComment({ github, pr: 12, body: report(false) });
-    await writeComment({ github, pr: 12, body: report(true) });
+    await writeComment({ github, pr: 12, report: () => report(false) });
+    await writeComment({ github, pr: 12, report: () => report(true) });
     expect(comments).toHaveLength(2);
     expect(comments[1]!.body).toBe(report(true));
   });
@@ -111,7 +135,7 @@ describe("the preview comment", () => {
       ...talk,
       other(500, "github-actions[bot]", report(false)),
     ]);
-    await writeComment({ github, pr: 12, body: report(true) });
+    await writeComment({ github, pr: 12, report: () => report(true) });
     expect(comments).toHaveLength(101);
     expect(comments[100]!.body).toBe(report(true));
   });
@@ -121,7 +145,7 @@ describe("the preview comment", () => {
       other(1, "someone", report(true)),
       other(2, "github-actions[bot]", "Coverage: 95%"),
     ]);
-    await writeComment({ github, pr: 12, body: report(false) });
+    await writeComment({ github, pr: 12, report: () => report(false) });
     expect(comments).toHaveLength(3);
     expect(comments[0]!.body).toBe(report(true));
     expect(comments[1]!.body).toBe("Coverage: 95%");
@@ -129,8 +153,8 @@ describe("the preview comment", () => {
 
   it("drops its links once the preview is removed", async () => {
     const { github, comments } = pullRequest();
-    await writeComment({ github, pr: 12, body: report(true) });
-    await writeComment({ github, pr: 12, body: removedReport(), create: false });
+    await writeComment({ github, pr: 12, report: () => report(true) });
+    await writeComment({ github, pr: 12, report: removedReport, create: false });
     expect(comments).toHaveLength(1);
     expect(comments[0]!.body).toContain("removed");
     expect(comments[0]!.body).not.toContain("workers.dev");
@@ -138,7 +162,7 @@ describe("the preview comment", () => {
 
   it("is not started by a removal", async () => {
     const { github, comments } = pullRequest([other(1)]);
-    await writeComment({ github, pr: 12, body: removedReport(), create: false });
+    await writeComment({ github, pr: 12, report: removedReport, create: false });
     expect(comments).toHaveLength(1);
   });
 });

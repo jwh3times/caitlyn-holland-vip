@@ -14,6 +14,9 @@ import { request } from "./smoke.mjs";
 export const PREVIEW_WORKER = "caitlyn-holland-vip-preview";
 export const PRODUCTION_WORKER = "caitlyn-holland-vip";
 
+/** @param {string} name */
+export const workerPath = (name) => `/workers/workers/${name}`;
+
 /** @param {number} pr */
 export const previewName = (pr) => `pr-${pr}`;
 
@@ -29,15 +32,30 @@ function jsonApi({ base, headers, fetchImpl, sleep }) {
       ...(body ? { body: JSON.stringify(body) } : {}),
     };
     const url = new URL(base + path);
-    // A repeated write could post a second comment, so only the others are retried.
-    const response = ["GET", "DELETE"].includes(method)
-      ? await request(url, { fetchImpl, sleep }, options)
-      : await fetchImpl(url, { ...options, signal: AbortSignal.timeout(15000) });
+    // Repeating a POST could leave a second comment. The other methods end up the same.
+    const response =
+      method === "POST"
+        ? await fetchImpl(url, { ...options, signal: AbortSignal.timeout(15000) })
+        : await request(url, { fetchImpl, sleep }, options);
     if (allow.includes(response.status)) return null;
     // The path alone: the base holds the Cloudflare account.
     assert(response.ok, `${method} ${path} answered HTTP ${response.status}`);
     return response.status === 204 ? null : response.json();
   };
+}
+
+/**
+ * Reads a paged list to its end.
+ * @param {(paging: string) => Promise<any[]>} readPage
+ * @returns {Promise<any[]>}
+ */
+export async function readPages(readPage) {
+  const items = [];
+  for (let page = 1; ; page++) {
+    const next = await readPage(`per_page=100&page=${page}`);
+    items.push(...next);
+    if (next.length < 100) return items;
+  }
 }
 
 /**
@@ -60,14 +78,14 @@ export function githubApi({ repository, token, fetchImpl = fetch, sleep = delay 
 }
 
 /**
- * Cloudflare's API below the account's Workers.
+ * Cloudflare's API below the account.
  * @param {{ accountId: string, token: string, fetchImpl?: FetchRequest, sleep?: Sleep }} options
  */
 export function cloudflareApi({ accountId, token, fetchImpl = fetch, sleep = delay }) {
   assert(accountId, "CLOUDFLARE_ACCOUNT_ID is required");
   assert(token, "CLOUDFLARE_API_TOKEN is required");
   return jsonApi({
-    base: `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/workers`,
+    base: `https://api.cloudflare.com/client/v4/accounts/${accountId}`,
     headers: { Authorization: `Bearer ${token}` },
     fetchImpl,
     sleep,

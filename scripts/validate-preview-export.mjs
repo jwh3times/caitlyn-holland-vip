@@ -57,6 +57,9 @@ function checkIdentity(manifest, source) {
  * was built from the commit under review. A fork controls its own CI run, so this proves the
  * export safe to host, not that the fork's checks were honest: that is for the maintainer's review.
  *
+ * It does not look for confidential data, because CI has none to put there: it builds without
+ * secrets, from a commit that is already public.
+ *
  * @param {{ root: string, source: PreviewSource, github: import("./preview-apis.mjs").Api }} options
  * @returns {Promise<BuildManifest>}
  */

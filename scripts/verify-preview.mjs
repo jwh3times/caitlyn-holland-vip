@@ -4,8 +4,14 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { MANIFEST_FILE } from "./build-manifest.mjs";
-import { cloudflareApi, PREVIEW_WORKER, previewName, PRODUCTION_WORKER } from "./preview-apis.mjs";
-import { isWorkersDev, verifyHosting } from "./verify-worker.mjs";
+import {
+  cloudflareApi,
+  PREVIEW_WORKER,
+  previewName,
+  PRODUCTION_WORKER,
+  workerPath,
+} from "./preview-apis.mjs";
+import { isWorkersDev, readWranglerOutput, verifyHosting } from "./verify-worker.mjs";
 
 /**
  * @typedef {import("./preview-apis.mjs").Api} Api
@@ -26,16 +32,19 @@ import { isWorkersDev, verifyHosting } from "./verify-worker.mjs";
 const NO_SCRIPT = "no-op-worker.js";
 
 /**
- * Proves that the credentials publishing previews cannot publish production. Every Cloudflare role
- * that may deploy a Worker may also read it, so a refused read is a refused deploy, and asking
- * changes nothing.
+ * Proves that the credentials publishing previews cannot publish production: neither its Worker nor
+ * Cloudflare Pages, which serves the live site until the cutover. Every Cloudflare role that may
+ * deploy may also read, so a refused read is a refused deploy, and asking changes nothing.
  * @param {Api} cloudflare
  */
 export async function checkAuthority(cloudflare) {
   // Credentials that reach nothing would be refused by production too.
-  await cloudflare(`/${PREVIEW_WORKER}`);
-  const production = await cloudflare(`/${PRODUCTION_WORKER}`, { allow: [403, 404] });
+  await cloudflare(workerPath(PREVIEW_WORKER));
+  const production = await cloudflare(workerPath(PRODUCTION_WORKER), { allow: [403, 404] });
   assert(production === null, `The preview credentials must not reach ${PRODUCTION_WORKER}`);
+  // The list, not one project: a renamed project would look like a refusal.
+  const pages = await cloudflare("/pages/projects", { allow: [403] });
+  assert(!pages?.result.length, "The preview credentials must not reach Cloudflare Pages");
 }
 
 /**
@@ -50,11 +59,7 @@ export async function checkAuthority(cloudflare) {
  * @returns {PublishedPreview}
  */
 export function readPreview({ output, manifest, source }) {
-  const published = output
-    .split("\n")
-    .filter((line) => line.trim())
-    .map((line) => JSON.parse(line))
-    .find(({ type }) => type === "preview");
+  const published = readWranglerOutput(output, "preview");
   assert(published?.deployment_id, "Wrangler recorded no preview");
   return {
     source,
@@ -104,7 +109,7 @@ export async function verifyPreview({
   );
 
   const { result } = await cloudflare(
-    `/${PREVIEW_WORKER}/previews/${previewId}/deployments/${deploymentId}`
+    `${workerPath(PREVIEW_WORKER)}/previews/${previewId}/deployments/${deploymentId}`
   );
   const bindings = [
     ...Object.keys(result.env ?? {}),
@@ -127,7 +132,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     });
     if (process.argv.includes("--check-authority")) {
       await checkAuthority(cloudflare);
-      console.log(`These credentials reach ${PREVIEW_WORKER} and not ${PRODUCTION_WORKER}.`);
+      console.log(
+        `These credentials reach ${PREVIEW_WORKER} and neither ${PRODUCTION_WORKER} nor Pages.`
+      );
     } else {
       const [outputFile, recordFile] = process.argv.slice(2);
       assert(recordFile, "Usage: verify-preview.mjs <wrangler output> <record>");

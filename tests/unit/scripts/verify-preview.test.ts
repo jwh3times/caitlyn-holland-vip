@@ -6,6 +6,9 @@ const STABLE = "https://pr-12-caitlyn-holland-vip-preview.example.workers.dev";
 const FIXED = "https://1799a6ff-caitlyn-holland-vip-preview.example.workers.dev";
 const DEPLOYMENT = "1799a6ff-4739-4b46-a984-ab561a8e6613";
 const PREVIEW_ID = "fa5e0fed124d4ef48d2e336f8274608e";
+const PREVIEW = "/workers/workers/caitlyn-holland-vip-preview";
+const PRODUCTION = "/workers/workers/caitlyn-holland-vip";
+const PAGES = "/pages/projects";
 const SOURCE = { pr: 12, headSha: "a".repeat(40), runId: "7012345678", runAttempt: 1 };
 const MANIFEST = {
   site: "caitlyn-holland-vip",
@@ -41,9 +44,7 @@ const output = (preview: object = {}) =>
  */
 const cloudflare = (change: object = {}) =>
   vi.fn(async (path: string) => {
-    expect(path).toBe(
-      `/caitlyn-holland-vip-preview/previews/${PREVIEW_ID}/deployments/${DEPLOYMENT}`
-    );
+    expect(path).toBe(`${PREVIEW}/previews/${PREVIEW_ID}/deployments/${DEPLOYMENT}`);
     return { result: { id: DEPLOYMENT, main_module: "no-op-worker.js", urls: [FIXED], ...change } };
   });
 
@@ -172,31 +173,46 @@ describe("preview verification", () => {
 
 describe("preview authority", () => {
   /** What the token may read; Cloudflare's role table lets every role that deploys also read. */
-  const token = (statuses: Record<string, number>) =>
-    vi.fn(async (path: string, { allow = [] }: { allow?: number[] } = {}) => {
+  const token = (change: Record<string, number>, projects = [{ name: "a-site" }]) => {
+    const statuses: Record<string, number> = {
+      [PREVIEW]: 200,
+      [PRODUCTION]: 403,
+      [PAGES]: 403,
+      ...change,
+    };
+    return vi.fn(async (path: string, { allow = [] }: { allow?: number[] } = {}) => {
       const status = statuses[path] ?? 500;
       if (allow.includes(status)) return null;
       if (status !== 200) throw new Error(`GET ${path} answered HTTP ${status}`);
-      return { result: { name: path.slice(1) } };
+      return { result: path === PAGES ? projects : { name: path } };
     });
+  };
 
   it.each([403, 404])("passes when production is refused with %i", async (status) => {
-    const api = token({ "/caitlyn-holland-vip-preview": 200, "/caitlyn-holland-vip": status });
-    await expect(checkAuthority(api)).resolves.toBeUndefined();
+    await expect(checkAuthority(token({ [PRODUCTION]: status }))).resolves.toBeUndefined();
+  });
+
+  it("passes when Cloudflare lists no Pages project instead of refusing", async () => {
+    await expect(checkAuthority(token({ [PAGES]: 200 }, []))).resolves.toBeUndefined();
+  });
+
+  it("fails when the credentials reach the Pages projects that serve the live site", async () => {
+    await expect(checkAuthority(token({ [PAGES]: 200 }))).rejects.toThrow(
+      "must not reach Cloudflare Pages"
+    );
   });
 
   it("fails when the credentials reach the production Worker", async () => {
-    const api = token({ "/caitlyn-holland-vip-preview": 200, "/caitlyn-holland-vip": 200 });
-    await expect(checkAuthority(api)).rejects.toThrow("must not reach caitlyn-holland-vip");
+    await expect(checkAuthority(token({ [PRODUCTION]: 200 }))).rejects.toThrow(
+      "must not reach caitlyn-holland-vip"
+    );
   });
 
   it("proves nothing with credentials that reach no Worker at all", async () => {
-    const api = token({ "/caitlyn-holland-vip-preview": 403, "/caitlyn-holland-vip": 403 });
-    await expect(checkAuthority(api)).rejects.toThrow("HTTP 403");
+    await expect(checkAuthority(token({ [PREVIEW]: 403 }))).rejects.toThrow("HTTP 403");
   });
 
-  it("does not take an outage for a refusal", async () => {
-    const api = token({ "/caitlyn-holland-vip-preview": 200, "/caitlyn-holland-vip": 503 });
-    await expect(checkAuthority(api)).rejects.toThrow("HTTP 503");
+  it.each([PRODUCTION, PAGES])("does not take an outage of %s for a refusal", async (path) => {
+    await expect(checkAuthority(token({ [path]: 503 }))).rejects.toThrow("HTTP 503");
   });
 });

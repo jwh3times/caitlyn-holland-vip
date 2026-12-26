@@ -21,7 +21,7 @@ function ineligible(pull, sha) {
   return null;
 }
 
-const describe = (pull, run) => ({
+const toSource = (pull, run) => ({
   pr: pull.number,
   headSha: run.head_sha,
   runId: String(run.id),
@@ -45,7 +45,7 @@ async function fromFinishedRun({ github, repository, runId }) {
     if (problem) reason = problem;
     else if (pull.head.repo?.full_name !== repository || pull.user.login === "dependabot[bot]")
       reason = `#${number} is from a fork or Dependabot: a maintainer publishes its preview by hand`;
-    else return describe(pull, run);
+    else return toSource(pull, run);
   }
   return { skip: reason };
 }
@@ -69,7 +69,7 @@ async function fromRequest({ github, pr, sha }) {
     .filter((candidate) => candidate.head_repository?.full_name === pull.head.repo?.full_name)
     .sort((left, right) => right.id - left.id);
   assert(run, `#${pr} has no successful CI run for ${sha}`);
-  return describe(pull, run);
+  return toSource(pull, run);
 }
 
 /**

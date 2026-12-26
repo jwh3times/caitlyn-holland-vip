@@ -1,29 +1,28 @@
 import assert from "node:assert/strict";
 import { appendFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { cloudflareApi, githubApi, PREVIEW_WORKER, previewName } from "./preview-apis.mjs";
+import {
+  cloudflareApi,
+  githubApi,
+  PREVIEW_WORKER,
+  previewName,
+  readPages,
+  workerPath,
+} from "./preview-apis.mjs";
 import { removedReport, writeComment } from "./preview-comment.mjs";
 
 /** @typedef {import("./preview-apis.mjs").Api} Api */
 
-/** Reads a paged list to its end. */
-async function readPages(readPage) {
-  const items = [];
-  for (let page = 1; ; page++) {
-    const next = await readPage(`per_page=100&page=${page}`);
-    items.push(...next);
-    if (next.length < 100) return items;
-  }
-}
+const PREVIEWS = `${workerPath(PREVIEW_WORKER)}/previews`;
 
 /** Deletes one preview, which may be gone already, then takes its links out of the comment. */
 async function removePreview({ cloudflare, github, name }) {
-  await cloudflare(`/${PREVIEW_WORKER}/previews/${encodeURIComponent(name)}`, {
+  await cloudflare(`${PREVIEWS}/${encodeURIComponent(name)}`, {
     method: "DELETE",
     allow: [404],
   });
   const pr = Number(/^pr-([1-9]\d*)$/.exec(name)?.[1]);
-  if (pr) await writeComment({ github, pr, body: removedReport(), create: false });
+  if (pr) await writeComment({ github, pr, report: removedReport, create: false });
 }
 
 /**
@@ -44,9 +43,7 @@ export async function removeClosedPreview({ cloudflare, github, pr }) {
 export async function removeOrphans({ cloudflare, github }) {
   // Previews first: a pull request opened and previewed after this is then not in the list.
   const previews = await readPages(async (paging) => {
-    const { result } = await cloudflare(
-      `/${PREVIEW_WORKER}/previews?order_by=name&order=asc&${paging}`
-    );
+    const { result } = await cloudflare(`${PREVIEWS}?order_by=name&order=asc&${paging}`);
     return result;
   });
   const open = await readPages((paging) => github(`/pulls?state=open&${paging}`));

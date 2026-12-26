@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: worker-preview-${{ github.event.pull_request.number || 'cleanup' }}
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   remove:

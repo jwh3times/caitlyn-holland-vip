@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { previewReport } from "../../../scripts/preview-comment.mjs";
 import { removeClosedPreview, removeOrphans } from "../../../scripts/remove-previews.mjs";
 
-const WORKER = "/caitlyn-holland-vip-preview";
+const WORKER = "/workers/workers/caitlyn-holland-vip-preview";
 const report = (pr: number) =>
   previewReport({
     source: { pr, headSha: "a".repeat(40), runId: "1", runAttempt: 1 },

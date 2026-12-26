@@ -32,6 +32,18 @@ const SETTLED = 3;
  */
 
 /**
+ * Picks one entry from the file Wrangler writes to WRANGLER_OUTPUT_FILE_PATH.
+ * @param {string} output
+ * @param {string} wanted the entry's type
+ */
+export const readWranglerOutput = (output, wanted) =>
+  output
+    .split("\n")
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line))
+    .find(({ type }) => type === wanted);
+
+/**
  * Ties the build to the Worker version and deployment it became. It checks nothing about them, so
  * that a deployment that fails verification is on record too.
  *
@@ -42,11 +54,7 @@ const SETTLED = 3;
  * @returns {Deployment}
  */
 export function readDeployment({ output, status, manifest }) {
-  const deploy = output
-    .split("\n")
-    .filter((line) => line.trim())
-    .map((line) => JSON.parse(line))
-    .find(({ type }) => type === "deploy");
+  const deploy = readWranglerOutput(output, "deploy");
   assert(deploy?.version_id, "Wrangler recorded no deployment");
   const { id: deploymentId, versions } = JSON.parse(status);
   return {

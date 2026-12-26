@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { githubApi } from "./preview-apis.mjs";
+import { githubApi, readPages } from "./preview-apis.mjs";
 
 /**
  * @typedef {import("./preview-apis.mjs").Api} Api
@@ -13,25 +13,33 @@ import { githubApi } from "./preview-apis.mjs";
 const MARKER = "<!-- worker-preview -->";
 const AUTHOR = "github-actions[bot]";
 
+const HEADING = "### Worker preview";
+const TABLE_START = "| | |";
+
 const table = (rows) =>
-  ["| | |", "| --- | --- |", ...rows.map(([name, value]) => `| ${name} | ${value} |`)].join("\n");
+  [TABLE_START, "| --- | --- |", ...rows.map(([name, value]) => `| ${name} | ${value} |`)].join(
+    "\n"
+  );
 
 /**
  * What the pull request says about its preview.
- * @param {{ source: PreviewSource, record: PreviewRecord | null, runUrl: string }} options `record`
- *   is null when the run stopped before publishing anything.
+ * @param {{
+ *   source: PreviewSource,
+ *   record: PreviewRecord | null,
+ *   runUrl: string,
+ *   previous?: string,
+ * }} options `record` is null when the run stopped before publishing anything. The report then keeps
+ *   the table of `previous`, the comment it replaces, since that preview is still up.
  */
-export function previewReport({ source, record, runUrl }) {
+export function previewReport({ source, record, runUrl, previous = "" }) {
   const log = `[workflow run](${runUrl})`;
   if (!record) {
+    const start = previous.indexOf(TABLE_START);
     return [
       MARKER,
-      "### Worker preview",
-      table([
-        ["Status", `❌ Not published, see the ${log}`],
-        ["Commit", source.headSha],
-      ]),
-      "An earlier commit's preview, if there was one, has not changed.",
+      HEADING,
+      `❌ Not published: ${source.headSha}, see the ${log}.`,
+      ...(start < 0 ? [] : ["Last published preview:", previous.slice(start)]),
     ].join("\n\n");
   }
   const { build, preview, verified } = record;
@@ -41,7 +49,7 @@ export function previewReport({ source, record, runUrl }) {
       : `${source.headSha}, merged into main as ${build.commit}`;
   return [
     MARKER,
-    "### Worker preview",
+    HEADING,
     table([
       ["Status", verified ? `✅ Verified (${log})` : `❌ Verification failed, see the ${log}`],
       ["Latest preview", preview.stableUrls.join(" ")],
@@ -52,27 +60,27 @@ export function previewReport({ source, record, runUrl }) {
 }
 
 /** What replaces the report, and its dead links, once the preview is gone. */
-export const removedReport = () =>
-  [MARKER, "### Worker preview", "The preview was removed."].join("\n\n");
+export const removedReport = () => [MARKER, HEADING, "The preview was removed."].join("\n\n");
 
 /**
  * Updates the pull request's one preview comment.
- * @param {{ github: Api, pr: number, body: string, create?: boolean }} options `create` writes the
- *   comment when there is none yet.
+ * @param {{
+ *   github: Api,
+ *   pr: number,
+ *   report: (previous: string) => string,
+ *   create?: boolean,
+ * }} options `report` is given the comment as it stands, or nothing. `create` writes the comment
+ *   when there is none yet.
+ * @returns {Promise<void>}
  */
-export async function writeComment({ github, pr, body, create = true }) {
-  for (let page = 1; ; page++) {
-    const comments = await github(`/issues/${pr}/comments?per_page=100&page=${page}`);
-    const own = comments.find(
-      (comment) => comment.user?.login === AUTHOR && comment.body?.startsWith(MARKER)
-    );
-    if (own) {
-      await github(`/issues/comments/${own.id}`, { method: "PATCH", body: { body } });
-      return;
-    }
-    if (comments.length < 100) break;
-  }
-  if (create) await github(`/issues/${pr}/comments`, { method: "POST", body: { body } });
+export async function writeComment({ github, pr, report, create = true }) {
+  const comments = await readPages((paging) => github(`/issues/${pr}/comments?${paging}`));
+  const own = comments.find(
+    (comment) => comment.user?.login === AUTHOR && comment.body?.startsWith(MARKER)
+  );
+  const body = report(own?.body ?? "");
+  if (own) await github(`/issues/comments/${own.id}`, { method: "PATCH", body: { body } });
+  else if (create) await github(`/issues/${pr}/comments`, { method: "POST", body: { body } });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
@@ -85,9 +93,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       if (error.code === "ENOENT") return null;
       throw error;
     });
-    const body = previewReport({ source, record, runUrl: RUN_URL });
-    await writeComment({ github: githubApi({ repository, token }), pr: source.pr, body });
-    console.log(body);
+    await writeComment({
+      github: githubApi({ repository, token }),
+      pr: source.pr,
+      report: (previous) => previewReport({ source, record, runUrl: RUN_URL, previous }),
+    });
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
