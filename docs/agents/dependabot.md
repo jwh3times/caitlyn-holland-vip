@@ -45,10 +45,12 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
 
 - `.github/workflows/ci.yml` and `dependency-review.yml`, which run on PRs: the `with:` inputs of
   `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `actions/cache` and
-  `actions/dependency-review-action` (`fail-on-severity: high`). `version.yml`, `smoke.yml` and
-  `deploy-worker.yml` run only on `main`, on a schedule or by hand;
-  `actions/create-github-app-token` appears only in `version.yml`, and `actions/download-artifact`
-  only in `deploy-worker.yml`. Every action is pinned to a commit SHA with its version in a trailing comment.
+  `actions/dependency-review-action` (`fail-on-severity: high`). `version.yml`, `smoke.yml`,
+  `deploy-worker.yml`, `worker-preview.yml` and `worker-preview-cleanup.yml` never run a PR's own
+  copy, so its bump is not tested in them. `actions/create-github-app-token` appears only in
+  `version.yml`, and `actions/download-artifact` only in `deploy-worker.yml` and
+  `worker-preview.yml`, which gives it `run-id` and `github-token` to read another run's artifact.
+  Every action is pinned to a commit SHA with its version in a trailing comment.
 - `next.config.ts`: `output: "export"`, `images.unoptimized`, `agentRules: false`,
   `experimental.agentUpgrade: false` (an experimental option a `next` bump may rename), and the
   Turbopack rule that loads `@tailwindcss/webpack`.
@@ -64,7 +66,10 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   browsers and `jsdom`.
 - `wrangler.jsonc`, `public/_redirects` and `tests/unit/worker-hosting.test.ts`, which serves them
   through `wrangler`'s `createTestHarness`; `scripts/verify-worker.mjs` reads the output of
-  `wrangler deploy` and `wrangler deployments status --json`, which only `deploy-worker.yml` runs.
+  `wrangler deploy` and `wrangler deployments status --json`, which only `deploy-worker.yml` runs,
+  and `scripts/verify-preview.mjs` that of `wrangler preview`, which only `worker-preview.yml` runs.
+- `scripts/validate-preview-export.mjs`: the file types a preview may hold. A Next.js bump whose
+  export adds another fails its preview.
 - `vitest.config.ts`, `vitest.setup.ts`, `playwright.config.ts`, `tsconfig.json`, `.prettierrc`.
 - `package.json`: `devEngines`.
 - Source: `app/`, `components/`, `lib/`.
@@ -95,8 +100,11 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   React major outside them is blocked until each widens.
 - ESLint is not a direct dependency, so Dependabot opens no ESLint PR; a major of it reaches the
   tree only through `@next/eslint-plugin-next`.
-- Every job runs on `ubuntu-latest`. A PR's CI never runs `version.yml`, `smoke.yml` or
-  `deploy-worker.yml`.
+- Every job runs on `ubuntu-latest`. A PR's CI never runs `version.yml`, `smoke.yml`,
+  `deploy-worker.yml`, `worker-preview.yml` or `worker-preview-cleanup.yml`.
+- A Dependabot PR gets a Worker preview only when a maintainer starts `worker-preview.yml` by hand
+  (`AGENTS.md`). The preview shows the export the PR's CI built, published with `main`'s Wrangler and
+  actions, so it is no evidence for a bump of either.
 
 ## Playbook
 
@@ -128,6 +136,7 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   the evidence.
 
 - **GitHub Actions major:** CI is the gate for `ci.yml` and `dependency-review.yml`; read the
-  inputs `version.yml`, `smoke.yml` and `deploy-worker.yml` use by hand. A Node-runtime or runner-version bump alone is
-  not a break. NEEDS EFFORT only when a removed or renamed input, or a changed default, reaches a
-  `with:` use; name the step.
+  inputs `version.yml`, `smoke.yml`, `deploy-worker.yml`, `worker-preview.yml` and
+  `worker-preview-cleanup.yml` use by hand. A Node-runtime or runner-version bump alone is not a
+  break. NEEDS EFFORT only when a removed or renamed input, or a changed default, reaches a `with:`
+  use; name the step.
