@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.19.6] - 2026-12-25
+
+### Changed
+
+- chore(deps): bump the `npm-minor-and-patch` group with 2 updates (#391)
+
 ## [1.19.5] - 2026-12-23
 
 ### Changed
