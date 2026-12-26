@@ -88,6 +88,10 @@ jobs:
       - name: Build project
         run: npm run build
 
+      # worker-preview.yml publishes this export unchanged, and checks which build it is.
+      - name: Give the export its identity
+        run: node scripts/build-manifest.mjs
+
       - name: Install Chromium for compatibility CSP validation
         run: npx playwright install --with-deps chromium
 
