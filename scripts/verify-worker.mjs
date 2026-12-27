@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { MANIFEST_FILE } from "./build-manifest.mjs";
 import { checkSite, MISSING_PAGE, request } from "./smoke.mjs";
+import { addSummary, setOutputs } from "./step-output.mjs";
 
 /**
  * @typedef {import("./smoke.mjs").FetchRequest} FetchRequest
@@ -226,13 +227,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     const url = await verifyWorker({ deployment, workerUrl: process.env.WORKER_URL });
     const text = await record(true);
     console.log(`Verified ${url}`);
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      await appendFile(
-        process.env.GITHUB_STEP_SUMMARY,
-        `### Verified Worker deployment\n\n${url}\n\n\`\`\`json\n${text}\n\`\`\`\n`
-      );
-    }
-    if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `url=${url}\n`);
+    await addSummary(`### Verified Worker deployment\n\n${url}\n\n\`\`\`json\n${text}\n\`\`\`\n`);
+    await setOutputs({ url });
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -16,7 +16,7 @@ export const MANIFEST_FILE = "build.json";
  * @property {string} buildId unique to this build, so two builds of one commit differ
  * @property {string} builtAt
  * @property {{ id: string, attempt: number }} run the GitHub Actions run
- * @property {string} fingerprint the same for every build that shows the same site
+ * @property {string} fingerprint the same for every build that shows the same site, hosted the same way
  */
 
 /**

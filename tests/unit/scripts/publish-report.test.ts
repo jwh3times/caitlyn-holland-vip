@@ -60,17 +60,15 @@ describe("reporting a decision", () => {
 });
 
 describe("reporting a failure", () => {
-  const steps = (outcomes: Record<string, string>, liveRun = "6000000000") =>
-    Object.fromEntries(
-      Object.entries(outcomes).map(([id, outcome]) => [
-        id,
-        { outcome, outputs: id === "decision" ? { "live-run": liveRun } : {} },
-      ])
-    );
+  const steps = (outcomes: Record<string, string>) =>
+    Object.fromEntries(Object.entries(outcomes).map(([id, outcome]) => [id, { outcome }]));
+  const recovering = (outcomes: Record<string, string>) =>
+    failureReport({ steps: steps(outcomes), purpose: "recover" }).text;
   const passed = { export: "success", decision: "success" };
 
   it.each([
     ["choosing the build", { candidate: "failure" }],
+    ["downloading the export", { candidate: "success", download: "failure" }],
     ["checking the export", { export: "failure" }],
     ["testing the export in the Workers runtime", { export: "success", runtime: "failure" }],
     ["deciding whether to publish", { export: "success", decision: "failure" }],
@@ -106,18 +104,46 @@ describe("reporting a failure", () => {
     expect(report.text.indexOf("publishing-paused")).toBeLessThan(
       report.text.indexOf("**recover**")
     );
-    expect(report.text).toContain("CI run 6000000000");
+    // The build this one replaced may have failed as well.
+    expect(report.text).toContain("an earlier build that passed");
+    // Closing the issue publishes nothing by itself.
+    expect(report.text).toMatch(/close the issue and start .*\*\*redeploy\*\*/);
   });
 
-  it("does not name a build to go back to when none was known", () => {
-    const outcomes = { ...passed, deploy: "success", verify: "failure" };
-    const { text } = failureReport({ steps: steps(outcomes, "") });
-    expect(text).toContain("the last CI run that was verified");
-    expect(text).not.toContain("CI run .");
+  it("says how to get an export back that is no longer kept", () => {
+    const { text } = failureReport({ steps: steps({ download: "failure" }) });
+    expect(text).toContain("run **CI** on `main`");
+    const other = failureReport({ steps: steps({ export: "failure" }) });
+    expect(other.text).not.toContain("**CI**");
+  });
+
+  it.each([
+    ["before the upload", { export: "failure" }],
+    ["in the upload", { ...passed, deploy: "failure" }],
+  ])("has a recovery that failed %s tried again, not main's build published", (_, outcomes) => {
+    const text = recovering(outcomes);
+    expect(text).toContain("purpose **recover** and the same CI run");
+    expect(text).toContain("Leave the `publishing-paused` issue open");
+    expect(text).not.toContain("**redeploy**");
+  });
+
+  it("has another build recovered when the export of the chosen one is no longer kept", () => {
+    const text = recovering({ download: "failure" });
+    expect(text).toContain("If the export is no longer kept, choose another build");
+    expect(text).not.toContain("**CI**");
+  });
+
+  it("has another build recovered when the recovered one fails its checks", () => {
+    const text = recovering({ ...passed, deploy: "success", verify: "failure" });
+    expect(text).toContain("The new build is live");
+    expect(text).toContain("Leave the `publishing-paused` issue open");
+    expect(text).not.toContain("open an issue");
+    expect(text).toContain("an earlier build that passed");
   });
 
   it.each([
     ["finding the last published build", { record: "failure" }],
+    ["reading which build was published", { published: "failure" }],
     ["the daily identity and HTTP check", { monitor: "failure" }],
     ["the daily CSP check", { monitor: "success", "monitor-csp": "failure" }],
     ["the daily browser tests", { "monitor-csp": "success", "monitor-tests": "failure" }],
@@ -126,6 +152,8 @@ describe("reporting a failure", () => {
     const report = failureReport({ steps: steps({ record: "success", ...outcomes }) });
     expect(report.title).toBe(`Caitlyn's Worker: ${operation} failed`);
     expect(report.text).toContain("Run **Worker Monitor** again");
+    // It runs the published build's own checks, so a fixed check has to be published first.
+    expect(report.text).toContain("**redeploy**");
     expect(report.text).toContain("**recover**");
     expect(report.text).not.toContain("Nothing was published");
   });

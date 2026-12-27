@@ -8,10 +8,15 @@ name: Deploy Worker
 # By hand, `redeploy` publishes main's newest passed build again. `recover` publishes any passed
 # build of main, and only while publishing is paused.
 #
-# To pause, open an issue labelled `publishing-paused`; to resume, close it. A pause holds automatic
-# runs and redeploys, also those already waiting: scripts/publish-gate.mjs asks again right before
-# the upload. It also skips a build that a newer one has overtaken, and an automatic run whose output
-# the Worker already serves.
+# To pause, open an issue labelled `publishing-paused`. To resume, close it and redeploy: closing it
+# publishes nothing by itself. A pause holds automatic runs and redeploys, also those already waiting:
+# scripts/publish-gate.mjs asks again right before the upload. It also skips a build that a newer one
+# has overtaken, and an automatic run whose output the Worker already serves.
+#
+# CI keeps main's exports for 90 days. If none is left, run CI on main first.
+#
+# Long steps have a time limit of their own: a job that runs out of time is cancelled, and would not
+# say what to do.
 #
 # The export is uploaded unchanged. It is tested first without credentials: only the two Wrangler
 # steps see those. They belong in the `caitlyn-production` environment, whose deployment branches must
@@ -45,10 +50,16 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.event == 'push' &&
+      (github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Not while another build is being uploaded: this one could match the build about to be replaced,
+    # and be skipped for it.
+    concurrency:
+      group: caitlyn-publish
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       actions: read # the CI run and its export
@@ -79,7 +90,7 @@ jobs:
         run: node scripts/publish-gate.mjs choose
 
       - name: Download the export CI built
-        id: export
+        id: download
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: static-site
@@ -99,6 +110,7 @@ jobs:
         if: failure()
         env:
           STEPS: ${{ toJSON(steps) }}
+          PURPOSE: ${{ inputs.purpose }}
         run: node scripts/publish-report.mjs
 
   test:
@@ -126,9 +138,11 @@ jobs:
           cache: "npm"
 
       - name: Install dependencies
+        timeout-minutes: 3
         run: npm ci
 
       - name: Download the export CI built
+        id: download
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: static-site
@@ -143,10 +157,12 @@ jobs:
         run: node scripts/publish-gate.mjs check
 
       - name: Install Chromium
+        timeout-minutes: 3
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright against the export in the Workers runtime
         id: runtime
+        timeout-minutes: 8
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:41901
         run: |
@@ -167,15 +183,16 @@ jobs:
         if: failure()
         env:
           STEPS: ${{ toJSON(steps) }}
+          PURPOSE: ${{ inputs.purpose }}
         run: node scripts/publish-report.mjs
 
   publish:
     name: Publish & Verify
     needs: [choose, test]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # One publication, with its checks, at a time, and never stop one halfway. worker-monitor.yml
-    # takes its turn too. All of them wait: by default a new run would replace a waiting recovery.
+    timeout-minutes: 40
+    # One publication, with its checks, at a time, and never stop one halfway. worker-monitor.yml and
+    # the choice of a build take their turn too. All of them wait: by default a new run would replace a waiting recovery.
     concurrency:
       group: caitlyn-publish
       cancel-in-progress: false
@@ -202,12 +219,15 @@ jobs:
           cache: "npm"
 
       - name: Install dependencies
+        timeout-minutes: 3
         run: npm ci
 
       - name: Install Chromium
+        timeout-minutes: 3
         run: npx playwright install --with-deps chromium
 
       - name: Download the tested export
+        id: download
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: worker-export
@@ -231,6 +251,7 @@ jobs:
       - name: Publish the export
         id: deploy
         if: steps.decision.outputs.publish == 'true'
+        timeout-minutes: 5
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -245,6 +266,7 @@ jobs:
       - name: Read the active deployment
         id: status
         if: steps.decision.outputs.publish == 'true'
+        timeout-minutes: 2
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -253,6 +275,7 @@ jobs:
       - name: Verify the deployment serves this build
         id: verify
         if: steps.decision.outputs.publish == 'true'
+        timeout-minutes: 8
         env:
           WORKER_URL: ${{ vars.WORKER_URL }}
         run: >-
@@ -274,6 +297,7 @@ jobs:
       - name: Verify the hosted CSP and error recovery
         id: hosted-csp
         if: steps.decision.outputs.publish == 'true'
+        timeout-minutes: 4
         env:
           DEPLOYMENT_URL: ${{ steps.verify.outputs.url }}
         run: npm run benchmark:csp -- --policy=compatibility --browsers=chromium --url="$DEPLOYMENT_URL"
@@ -281,6 +305,7 @@ jobs:
       - name: Run Playwright against the deployment
         id: hosted-tests
         if: steps.decision.outputs.publish == 'true'
+        timeout-minutes: 8
         env:
           PLAYWRIGHT_BASE_URL: ${{ steps.verify.outputs.url }}
         run: npm run test:e2e -- --project=chromium --project="Mobile Chrome"
@@ -289,4 +314,5 @@ jobs:
         if: failure()
         env:
           STEPS: ${{ toJSON(steps) }}
+          PURPOSE: ${{ inputs.purpose }}
         run: node scripts/publish-report.mjs

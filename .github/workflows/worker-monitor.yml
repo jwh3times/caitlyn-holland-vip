@@ -19,8 +19,9 @@ jobs:
     name: Worker Identity, HTTP & Browser
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # A publication waits for this, so it may not take long.
-    timeout-minutes: 10
+    # A publication waits for this, so it may not take long. The steps that could hang have a limit of
+    # their own: a job that runs out of time is cancelled, and would not say what to do.
+    timeout-minutes: 20
     # Never while deploy-worker.yml publishes: the build would change under the checks.
     concurrency:
       group: caitlyn-publish
@@ -67,6 +68,7 @@ jobs:
           persist-credentials: false
 
       - name: Install dependencies
+        timeout-minutes: 3
         run: npm ci
 
       # Supplies the route inventory; the pages themselves come from the Worker.
@@ -80,21 +82,25 @@ jobs:
 
       - name: Verify the Worker still serves it
         id: monitor
+        timeout-minutes: 3
         env:
           WORKER_URL: ${{ vars.WORKER_URL }}
         run: node scripts/worker-monitor.mjs verify "$RUNNER_TEMP/record/deployment-record.json"
 
       - name: Install Chromium
+        timeout-minutes: 3
         run: npx playwright install --with-deps chromium
 
       - name: Verify the hosted CSP and error recovery
         id: monitor-csp
+        timeout-minutes: 3
         env:
           DEPLOYMENT_URL: ${{ vars.WORKER_URL }}
         run: npm run benchmark:csp -- --policy=compatibility --browsers=chromium --url="$DEPLOYMENT_URL"
 
       - name: Run Playwright against the Worker
         id: monitor-tests
+        timeout-minutes: 5
         env:
           PLAYWRIGHT_BASE_URL: ${{ vars.WORKER_URL }}
         run: npm run test:e2e -- --project=chromium --project="Mobile Chrome"

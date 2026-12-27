@@ -5,7 +5,10 @@ import { githubApi, readPages } from "./preview-apis.mjs";
 import { addSummary, setOutputs } from "./step-output.mjs";
 import { verifyWorker } from "./verify-worker.mjs";
 
-/** What deploy-worker.yml keeps of each publication, also of one that failed verification. */
+/**
+ * What deploy-worker.yml keeps of a publication, also of one that failed verification. One whose
+ * deployment could not even be read has none, so the monitor then fails against the one before.
+ */
 const RECORD = "worker-deployment-record";
 
 /**

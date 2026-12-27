@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { MANIFEST_FILE } from "./build-manifest.mjs";
 import { fingerprintExport } from "./export-fingerprint.mjs";
 import { githubApi } from "./preview-apis.mjs";
-import { decisionReport } from "./publish-report.mjs";
+import { decisionReport, PAUSE_LABEL } from "./publish-report.mjs";
 import { request } from "./smoke.mjs";
 import { addSummary, setOutputs } from "./step-output.mjs";
 import { isWorkersDev } from "./verify-worker.mjs";
@@ -26,15 +26,23 @@ import { isWorkersDev } from "./verify-worker.mjs";
  */
 
 const CI_WORKFLOW = "ci.yml";
-/** An open issue with this label holds every publication but a recovery until it is closed. */
-const PAUSE_LABEL = "publishing-paused";
+/** What starts CI on main. A pull request from a fork may come from a branch called main too. */
+const CI_EVENTS = ["push", "workflow_dispatch"];
 
 /** @param {Api} github */
 async function newestPassedRun(github) {
-  const query = "branch=main&event=push&status=success&per_page=1";
-  const { workflow_runs: runs } = await github(`/actions/workflows/${CI_WORKFLOW}/runs?${query}`);
-  assert(runs.length > 0, "main has no passed CI run");
-  return runs[0];
+  const lists = await Promise.all(
+    CI_EVENTS.map((event) =>
+      github(
+        `/actions/workflows/${CI_WORKFLOW}/runs?branch=main&event=${event}&status=success&per_page=1`
+      )
+    )
+  );
+  const [newest] = lists
+    .flatMap(({ workflow_runs: runs }) => runs)
+    .sort((left, right) => right.run_number - left.run_number);
+  assert(newest, "main has no passed CI run");
+  return newest;
 }
 
 /**
@@ -52,7 +60,7 @@ export async function chooseCandidate({ github, purpose, runId }) {
   } else run = await newestPassedRun(github);
   assert(
     run.path === `.github/workflows/${CI_WORKFLOW}` &&
-      run.event === "push" &&
+      CI_EVENTS.includes(run.event) &&
       run.head_branch === "main" &&
       run.conclusion === "success",
     `Run ${run.id} is not a passed CI run of main`
@@ -149,7 +157,7 @@ export async function decidePublication({ github, candidate, build, live }) {
  *   fetchImpl?: import("./smoke.mjs").FetchRequest,
  *   sleep?: import("./smoke.mjs").Sleep,
  * }} options
- * @returns {Promise<{ report: string, outputs: { publish: boolean, "live-run": string } }>}
+ * @returns {Promise<{ publish: boolean, report: string }>}
  */
 export async function compareWithLive({ github, candidate, exportRoot, workerUrl, ...requests }) {
   assert(
@@ -160,12 +168,8 @@ export async function compareWithLive({ github, candidate, exportRoot, workerUrl
   const live = await readIdentity(workerUrl, requests);
   const decision = await decidePublication({ github, candidate, build, live });
   return {
+    publish: decision.publish,
     report: decisionReport({ decision, candidate, build, live }),
-    outputs: {
-      publish: decision.publish,
-      // A build without a fingerprint predates this workflow, and cannot be recovered with it.
-      "live-run": live?.fingerprint ? live.run.id : "",
-    },
   };
 }
 
@@ -194,7 +198,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       console.log(`The export is CI's, unchanged. ${JSON.stringify(build, null, 2)}`);
     },
     async decide() {
-      const { report, outputs } = await compareWithLive({
+      const { publish, report } = await compareWithLive({
         github: github(),
         candidate: JSON.parse(env.CANDIDATE ?? ""),
         exportRoot: "out",
@@ -202,7 +206,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       });
       console.log(report);
       await addSummary(report);
-      await setOutputs(outputs);
+      await setOutputs({ publish });
     },
   };
   try {

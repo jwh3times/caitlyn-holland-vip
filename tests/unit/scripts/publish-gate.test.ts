@@ -30,7 +30,7 @@ const ciRun = (change: Json = {}) => ({
 const newer = ciRun({ id: RUN + 1, run_number: 801, head_sha: "b".repeat(40) });
 const pause = { number: 41, title: "Caitlyn is recovering" };
 
-/** GitHub's answers; `runs` are main's passed CI runs, newest first. */
+/** GitHub's answers; `runs` are main's passed CI runs, newest first, whatever started them. */
 function github({
   run = ciRun(),
   runs = [ciRun()],
@@ -47,8 +47,10 @@ function github({
     const [resource, search] = path.split("?");
     const query = Object.fromEntries(new URLSearchParams(search));
     if (resource === "/actions/workflows/ci.yml/runs") {
-      expect(query).toMatchObject({ branch: "main", event: "push", status: "success" });
-      return { workflow_runs: runs };
+      expect(query).toMatchObject({ branch: "main", status: "success" });
+      // A fork's pull request may come from a branch called main, so the event must be given.
+      expect(["push", "workflow_dispatch"]).toContain(query.event);
+      return { workflow_runs: runs.filter(({ event }) => event === query.event) };
     }
     if (resource === "/issues") {
       expect(query).toMatchObject({ labels: "publishing-paused", state: "open" });
@@ -80,6 +82,14 @@ describe("choosing the build to publish", () => {
       expect(await choose(purpose, "", answers)).toEqual(candidate(purpose));
     }
   );
+
+  it("takes a build CI made by hand on main, which has no other way to renew an export", async () => {
+    const manual = ciRun({ event: "workflow_dispatch" });
+    expect(await choose("routine", String(RUN), { run: manual })).toEqual(candidate("routine"));
+    const pushed = ciRun({ id: 1, run_number: 799 });
+    const answers = { runs: [manual, pushed] };
+    expect(await choose("redeploy", "", answers)).toEqual(candidate("redeploy"));
+  });
 
   it("recovers the older build it is given", async () => {
     const answers = { runs: [newer, ciRun()] };
@@ -259,25 +269,23 @@ describe("comparing the export with the live build", () => {
       sleep: async () => {},
     });
 
-  it("reports both builds and names the live one's CI run, which a recovery can publish", async () => {
-    const live = build({ commit: "c".repeat(40), fingerprint: "2".repeat(64), run: { id: "77" } });
-    const { report, outputs } = await compare(live);
-    expect(outputs).toEqual({ publish: true, "live-run": "77" });
+  it("reports both builds", async () => {
+    const live = build({ commit: "c".repeat(40), fingerprint: "2".repeat(64) });
+    const { publish, report } = await compare(live);
+    expect(publish).toBe(true);
     expect(report).toContain(COMMIT);
     expect(report).toContain("c".repeat(40));
   });
 
   it("skips a build the Worker already serves", async () => {
-    const { outputs } = await compare(build());
-    expect(outputs).toEqual({ publish: false, "live-run": String(RUN) });
+    expect((await compare(build())).publish).toBe(false);
   });
 
   it.each([
     ["was published before builds had a fingerprint", { ...build(), fingerprint: undefined }],
     ["is unknown", null],
-  ])("names no run to recover when the live build %s", async (_, served) => {
-    const { outputs } = await compare(served);
-    expect(outputs).toEqual({ publish: true, "live-run": "" });
+  ])("publishes when the live build %s", async (_, served) => {
+    expect((await compare(served)).publish).toBe(true);
   });
 
   it.each([

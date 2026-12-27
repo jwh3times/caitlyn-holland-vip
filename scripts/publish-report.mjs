@@ -7,6 +7,7 @@ import { addSummary } from "./step-output.mjs";
  */
 const OPERATIONS = Object.entries({
   candidate: "choosing the build",
+  download: "downloading the export",
   export: "checking the export",
   runtime: "testing the export in the Workers runtime",
   decision: "deciding whether to publish",
@@ -16,16 +17,23 @@ const OPERATIONS = Object.entries({
   "hosted-csp": "the hosted CSP check",
   "hosted-tests": "the hosted browser tests",
   record: "finding the last published build",
+  published: "reading which build was published",
   monitor: "the daily identity and HTTP check",
   "monitor-csp": "the daily CSP check",
   "monitor-tests": "the daily browser tests",
 });
 
-const PAUSE =
-  "open an issue labelled `publishing-paused`, so that no routine run undoes the next step";
-const recover = (/** @type {string} */ target) =>
-  `Start **Deploy Worker** on \`main\` with the purpose **recover** and ${target}`;
-const RESUME = "Close the issue when a fixed build should be published";
+/** An open issue with this label holds every publication but a recovery until it is closed. */
+export const PAUSE_LABEL = "publishing-paused";
+
+const PAUSE = `open an issue labelled \`${PAUSE_LABEL}\`, so that no routine run undoes the next step`;
+const KEEP_PAUSED = `Leave the \`${PAUSE_LABEL}\` issue open`;
+const REDEPLOY =
+  "start **Deploy Worker** on `main` with the purpose **redeploy**, which publishes main's newest passed build";
+// Not the build that was replaced, which may have failed as well.
+const RECOVER =
+  "Start **Deploy Worker** on `main` with the purpose **recover** and the CI run of an earlier build that passed: the candidate of a green **Deploy Worker** run that was cleared to publish";
+const RESUME = `Once a fixed build is on \`main\`, close the issue and ${REDEPLOY}. Closing it publishes nothing by itself`;
 
 /** The row of an identity. An address could answer anything, so only what has its form is shown. */
 function row(name, build) {
@@ -65,15 +73,21 @@ ${row("Live on the Worker", live)}
 
 /**
  * Says which operation of a job failed, what the Worker serves now, and what to do.
- * @param {{ steps: Record<string, { outcome?: string, outputs?: Record<string, string | undefined> }> }} options
- *   the job's `steps` context. Steps without an ID are not in it. Only the monitor has a `record`.
+ * @param {{
+ *   steps: Record<string, { outcome?: string }>,
+ *   purpose?: string,
+ * }} options the job's `steps` context, which has only the steps with an ID, and what
+ *   deploy-worker.yml was started for. Only the monitor has a `record`.
  */
-export function failureReport({ steps }) {
+export function failureReport({ steps, purpose }) {
   const failed = OPERATIONS.find(([id]) => steps[id]?.outcome === "failure");
   const published = steps.deploy?.outcome;
   const operation =
     failed?.[1] ?? (published === "success" ? "keeping the record" : "preparing the job");
-  const previous = steps.decision?.outputs?.["live-run"];
+  const recovering = purpose === "recover";
+  const again = recovering
+    ? "start **Deploy Worker** on `main` with the purpose **recover** and the same CI run"
+    : REDEPLOY;
 
   let state;
   let actions;
@@ -81,31 +95,40 @@ export function failureReport({ steps }) {
     state = "The Worker is not what was last published and verified, or could not be checked.";
     actions = [
       "Run **Worker Monitor** again, in case the failure was a passing one",
-      `If it fails again, ${PAUSE}`,
-      recover("the last CI run that was verified"),
+      `If only a check is at fault, fix it on \`main\` and ${REDEPLOY}: the monitor runs the published build's own checks`,
+      `If the site is at fault, ${PAUSE}`,
+      RECOVER,
       RESUME,
     ];
   } else if (published === "success") {
     state = "The new build is live on the Worker, and has not passed every check.";
     actions = [
-      "Read the failed step. If the build is sound, fix the check and publish again",
-      `If it is not, ${PAUSE}`,
-      recover(
-        previous ? `CI run ${previous}, which it replaced` : "the last CI run that was verified"
-      ),
+      `Read the failed step. If only a check is at fault, fix it on \`main\``,
+      recovering ? KEEP_PAUSED : `If the build is at fault, ${PAUSE}`,
+      RECOVER,
       RESUME,
     ];
   } else if (published === "failure") {
     state = "The Worker may or may not serve the new build.";
     actions = [
       "Run **Worker Monitor**: it passes if the Worker still serves the build published before",
-      "Start **Deploy Worker** on `main` with the purpose **redeploy** once the cause is fixed",
+      ...(recovering ? [KEEP_PAUSED] : []),
+      `Once the cause is fixed, ${again}`,
     ];
   } else {
     state = "Nothing was published. The Worker serves what it served before.";
     actions = [
-      "Read the failed step and fix the cause on `main`, whose next passed build is published",
-      "To try the same build again, start **Deploy Worker** on `main` with the purpose **redeploy**",
+      ...(failed?.[0] === "download"
+        ? [
+            recovering
+              ? "If the export is no longer kept, choose another build in step 3"
+              : "If the export is no longer kept, run **CI** on `main` to build one",
+          ]
+        : []),
+      recovering
+        ? `Read the failed step. ${KEEP_PAUSED}`
+        : "Read the failed step and fix the cause on `main`, whose next passed build is published",
+      `To try again, ${again}`,
     ];
   }
   const list = actions.map((action, index) => `${index + 1}. ${action}.`).join("\n");
@@ -116,7 +139,10 @@ export function failureReport({ steps }) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const { title, text } = failureReport({ steps: JSON.parse(process.env.STEPS || "{}") });
+  const { title, text } = failureReport({
+    steps: JSON.parse(process.env.STEPS || "{}"),
+    purpose: process.env.PURPOSE,
+  });
   console.log(`::error title=${title}::${text.trim().replaceAll("\n", "%0A")}`);
   await addSummary(`### ${title}\n\n${text}`);
 }
