@@ -11,6 +11,7 @@ import {
   PRODUCTION_WORKER,
   workerPath,
 } from "./preview-apis.mjs";
+import { plainRequest } from "./plain-request.mjs";
 import { isWorkersDev, readWranglerOutput, verifyHosting } from "./verify-worker.mjs";
 
 /**
@@ -79,6 +80,9 @@ export function readPreview({ output, manifest, source }) {
  * Verifies that a published preview holds only static files, without bindings, and that both of its
  * addresses serve the tested build the way verifyHosting requires.
  *
+ * It asks the way a browser opens a page. Cloudflare runs a placeholder script in every preview, and
+ * gives any other request for a missing page to it, not to the site's 404 page.
+ *
  * @param {{
  *   preview: PublishedPreview,
  *   cloudflare: Api,
@@ -90,7 +94,7 @@ export function readPreview({ output, manifest, source }) {
 export async function verifyPreview({
   preview: { source, build, preview },
   cloudflare,
-  fetchImpl = fetch,
+  fetchImpl = plainRequest,
   sleep = delay,
   attempts = 36,
 }) {
@@ -121,7 +125,9 @@ export async function verifyPreview({
     `The preview must hold only static files, not run ${result.main_module}`
   );
 
-  for (const url of urls) await verifyHosting({ url, build, fetchImpl, sleep, attempts });
+  const navigate = (url, options) =>
+    fetchImpl(url, { ...options, headers: { "Sec-Fetch-Mode": "navigate" } });
+  for (const url of urls) await verifyHosting({ url, build, fetchImpl: navigate, sleep, attempts });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

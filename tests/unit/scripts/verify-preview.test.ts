@@ -50,7 +50,11 @@ const cloudflare = (change: object = {}) =>
 
 type Page = { status?: number; body?: string; headers?: Record<string, string> };
 
-/** Both addresses of a preview, and a live site without a manifest; `pages` is keyed by URL. */
+/**
+ * Both addresses of a preview, and a live site without a manifest; `pages` is keyed by URL. As on
+ * the real ones, Cloudflare's placeholder script answers for a missing page unless a browser is
+ * opening it.
+ */
 function hosts(pages: Record<string, Page> = {}) {
   const normal: Record<string, Page> = {
     "/": { body: "<title>Caitlyn Holland</title>" },
@@ -58,8 +62,9 @@ function hosts(pages: Record<string, Page> = {}) {
     "/sitemap.xml": { body: "<urlset/>" },
     "/robots.txt": { body: "User-Agent: *" },
   };
-  const missing = { status: 404, body: "<h1>Page Not Found</h1>" };
-  return vi.fn(async (input: URL | string) => {
+  return vi.fn(async (input: URL | string, options: RequestInit = {}) => {
+    const navigates = new Headers(options.headers).get("sec-fetch-mode") === "navigate";
+    const missing = { status: 404, body: navigates ? "<h1>Page Not Found</h1>" : "Not found" };
     const { origin, pathname } = new URL(input);
     if (origin === "https://caitlyn.holland.vip") return new Response("", { status: 404 });
     expect([STABLE, FIXED]).toContain(origin);
@@ -99,6 +104,11 @@ describe("preview verification", () => {
 
   it("passes a preview that serves the build at both addresses", async () => {
     await expect(verify()).resolves.toBeUndefined();
+  });
+
+  it.each([STABLE, FIXED])("fails when %s lacks the site's own 404 page", async (origin) => {
+    const pages = { [`${origin}/__smoke_missing_page__`]: { body: "Not found" } };
+    await expect(verify({ pages })).rejects.toThrow("missing content marker Page Not Found");
   });
 
   it.each([
