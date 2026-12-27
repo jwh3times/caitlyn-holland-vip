@@ -26,14 +26,17 @@ describe("plain request", () => {
   });
 
   it("answers with the status, headers and body", async () => {
+    let asked: string | undefined;
     const url = await serve((request, response) => {
+      asked = request.url;
       response.writeHead(404, { "X-Robots-Tag": ["noindex", "nofollow"] });
-      response.end(`<h1>Página ${request.url}</h1>`);
+      response.end("<h1>Página</h1>");
     });
     const response = await plainRequest(url, {});
+    expect(asked).toBe("/page");
     expect(response.status).toBe(404);
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-    expect(await response.text()).toBe("<h1>Página /page</h1>");
+    expect(await response.text()).toBe("<h1>Página</h1>");
   });
 
   it("does not follow a redirect", async () => {
