@@ -13,9 +13,10 @@ required check on the current head reports green, never on a pending or failing 
 ## Known stale checks
 
 - **The `Cloudflare Pages` check can stay `in_progress`, titled "Building", after its deployment
-  finished.** A preview normally reports within about a minute; on #298 the check sat for 25+
+  finished.** A Pages preview normally reports within about a minute; on #298 the check sat for 25+
   minutes after `gh pr update-branch`, with every other check done, though Cloudflare had deployed
-  that head. `land.mjs` reports it `pending`, not `stuck`, because it has no Actions run. Read the
+  that head. (The Worker preview is separate: it reports in a PR comment, not in this check.)
+  `land.mjs` reports the Pages check `pending`, not `stuck`, because it has no Actions run. Read the
   deployment's stages read-only (the check's "View logs" link carries the account and deployment
   ids; the Cloudflare dashboard or API shows the stages). A last stage of `deploy` with `success`
   for the PR's head commit means the check is stale: it is not required, so report it and ask the
