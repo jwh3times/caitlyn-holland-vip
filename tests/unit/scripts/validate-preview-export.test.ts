@@ -13,6 +13,7 @@ const MANIFEST = {
   buildId: "0b0f5c1e-6d0e-4a52-9f6e-0d8f6f1f2a11",
   builtAt: "2026-12-26T18:00:00.000Z",
   run: { id: "7012345678", attempt: 2 },
+  fingerprint: "1".repeat(64),
 };
 
 describe("preview export validation", () => {
@@ -119,6 +120,8 @@ describe("preview export validation", () => {
     ["markup after a commit", { commit: `${MERGE}<img src=x>` }],
     ["markup after a build ID", { buildId: `${MANIFEST.buildId}<img src=x>` }],
     ["markup after a time", { builtAt: `${MANIFEST.builtAt}<img src=x>` }],
+    ["no fingerprint", { fingerprint: undefined }],
+    ["markup after a fingerprint", { fingerprint: `${MANIFEST.fingerprint}<img src=x>` }],
     ["markup in place of a time", { builtAt: "[now](https://example.com)" }],
     ["a field of its own", { note: "hello" }],
   ])("refuses an identity that claims %s", async (_, change) => {

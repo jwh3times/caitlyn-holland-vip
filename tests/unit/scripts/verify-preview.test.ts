@@ -16,6 +16,7 @@ const MANIFEST = {
   buildId: "0b0f5c1e-6d0e-4a52-9f6e-0d8f6f1f2a11",
   builtAt: "2026-12-26T18:00:00.000Z",
   run: { id: "7012345678", attempt: 1 },
+  fingerprint: "1".repeat(64),
 };
 
 /** The lines `wrangler preview` writes to WRANGLER_OUTPUT_FILE_PATH. */

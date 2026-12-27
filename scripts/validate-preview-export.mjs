@@ -37,12 +37,13 @@ async function listAssets(root) {
 
 /** Checks each field's form as well as its value: they end up in a pull request comment. */
 function checkIdentity(manifest, source) {
-  const { site, commit, buildId, builtAt, run, ...rest } = manifest;
+  const { site, commit, buildId, builtAt, run, fingerprint, ...rest } = manifest;
   const valid =
     site === "caitlyn-holland-vip" &&
     /^[0-9a-f]{40}$/.test(commit) &&
     /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(buildId) &&
     /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(builtAt) &&
+    /^[0-9a-f]{64}$/.test(fingerprint) &&
     run?.id === source.runId &&
     Number.isInteger(run.attempt) &&
     run.attempt >= 1 &&
