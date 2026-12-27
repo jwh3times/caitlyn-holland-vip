@@ -5,7 +5,8 @@ name: Worker Preview Cleanup
 # worker-preview.yml publishes them.
 #
 # pull_request_target runs this file from main with the credentials of `caitlyn-preview`. Never check
-# out the pull request here.
+# out the pull request here. The Actions policy "Worker Preview Cleanup triggers", in the repository's
+# settings, must list every trigger below: GitHub blocks pull_request_target without one.
 
 on:
   pull_request_target:
