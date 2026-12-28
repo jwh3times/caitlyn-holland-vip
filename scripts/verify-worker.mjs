@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { MANIFEST_FILE } from "./build-manifest.mjs";
 import { checkSite, MISSING_PAGE, request } from "./smoke.mjs";
+import { addSummary, setOutputs } from "./step-output.mjs";
 
 /**
  * @typedef {import("./smoke.mjs").FetchRequest} FetchRequest
@@ -13,8 +14,10 @@ import { checkSite, MISSING_PAGE, request } from "./smoke.mjs";
  * @typedef {import("./build-manifest.mjs").BuildManifest} BuildManifest
  */
 
-/** Cloudflare Pages serves it until the cutover, and must go on doing so. */
+/** Cloudflare Pages serves it, and must go on doing so, until wrangler.jsonc gives it to the Worker. */
 const LIVE_SITE = "https://caitlyn.holland.vip";
+/** What Wrangler calls the live site's domain among a deployment's targets. */
+const LIVE_TARGET = /^caitlyn\.holland\.vip \(custom domain[^)]*\)$/;
 const POLL_MS = 5000;
 /** Right answers in a row before the deployment counts as settled across Cloudflare's network. */
 const SETTLED = 3;
@@ -107,45 +110,69 @@ async function waitForBuild({ url, manifest, fetchImpl, sleep, attempts }) {
 /** Whether a target is one workers.dev address and nothing else. */
 export const isWorkersDev = (target) => /^https:\/\/[\w-]+\.[\w-]+\.workers\.dev$/.test(target);
 
+/** Whether search is told not to index a page. Cloudflare adds a header of its own to a preview. */
+const isHidden = (response) =>
+  (response.headers.get("x-robots-tag") ?? "")
+    .split(",")
+    .some((value) => value.trim() === "noindex");
+
 /**
- * Verifies that an address keeps serving this exact build, hidden from search and without
- * production analytics, that it passes the live-site smoke checks, and that the live site does not
- * serve the build.
- *
- * @param {{
- *   url: string,
- *   build: BuildManifest,
- *   fetchImpl: FetchRequest,
- *   sleep: Sleep,
- *   attempts: number,
- * }} options
+ * @typedef {object} Hosting
+ * @property {string} url
+ * @property {BuildManifest} build
+ * @property {FetchRequest} fetchImpl
+ * @property {Sleep} sleep
+ * @property {number} attempts
  */
-export async function verifyHosting({ url, build, fetchImpl, sleep, attempts }) {
+
+/**
+ * Verifies that a workers.dev address keeps serving this exact build, hidden from search and without
+ * production analytics, and that it passes the live-site smoke checks.
+ * @param {Hosting} options
+ */
+async function verifyAddress({ url, build, fetchImpl, sleep, attempts }) {
   await waitForBuild({ url, manifest: build, fetchImpl, sleep, attempts });
   await checkSite({ siteUrl: url, fetchImpl, sleep });
   for (const path of ["/", MISSING_PAGE]) {
     const response = await request(new URL(path, url), { fetchImpl, sleep });
-    // Cloudflare adds its own to a preview, beside the one from public/_headers.
-    const robots = (response.headers.get("x-robots-tag") ?? "").split(",");
-    assert(
-      robots.some((value) => value.trim() === "noindex"),
-      `${path} must answer noindex`
-    );
+    assert(isHidden(response), `${path} must answer noindex`);
     assert(
       !(await response.text()).includes("static.cloudflareinsights.com/beacon"),
       `${path} must not load production analytics`
     );
   }
+}
+
+/**
+ * Verifies that the live site's own domain keeps serving this exact build, open to search.
+ * @param {Omit<Hosting, "url">} options
+ */
+async function verifyDomain({ build, fetchImpl, sleep, attempts }) {
+  await waitForBuild({ url: LIVE_SITE, manifest: build, fetchImpl, sleep, attempts });
+  await checkSite({ siteUrl: LIVE_SITE, fetchImpl, sleep });
+  const response = await request(new URL(LIVE_SITE), { fetchImpl, sleep });
+  assert(!isHidden(response), `${LIVE_SITE} must not answer noindex`);
+}
+
+/**
+ * Verifies a workers.dev address, and that the live site does not serve the build.
+ * @param {Hosting} options
+ */
+export async function verifyHosting(options) {
+  await verifyAddress(options);
+  const { build, fetchImpl, sleep } = options;
   const live = await request(new URL(MANIFEST_FILE, LIVE_SITE), { fetchImpl, sleep });
   assert(!isBuild(live.status, await live.text(), build), `${LIVE_SITE} must not serve this build`);
 }
 
 /**
- * Verifies that a finished deploy serves the build that was tested, hidden from search and without
- * production analytics, passes the live-site smoke checks, and left the live site alone.
+ * Verifies that a deployment serves the build that was tested, hidden from search and without
+ * production analytics, and passes the live-site smoke checks. The live site's domain must serve
+ * the build too once it is routed to the Worker, and must not before.
  *
  * @param {{
  *   deployment: Deployment,
+ *   workerUrl: string | undefined,
  *   fetchImpl?: FetchRequest,
  *   sleep?: Sleep,
  *   attempts?: number,
@@ -154,6 +181,7 @@ export async function verifyHosting({ url, build, fetchImpl, sleep, attempts }) 
  */
 export async function verifyWorker({
   deployment: { build, worker },
+  workerUrl,
   fetchImpl = fetch,
   sleep = delay,
   attempts = 36,
@@ -161,17 +189,25 @@ export async function verifyWorker({
   const { versionId, deploymentId, traffic, targets } = worker;
   // These are the targets wrangler.jsonc asked for. A domain attached in the dashboard is not among
   // them, which is why the live site is asked as well.
+  const addresses = targets.filter(isWorkersDev);
+  const domains = targets.filter((target) => LIVE_TARGET.test(target));
   assert(
-    targets.length === 1 && isWorkersDev(targets[0]),
-    `The Worker must be published only on workers.dev, not on: ${targets.join(", ") || "nothing"}`
+    addresses.length === 1 && addresses.length + domains.length === targets.length,
+    `The Worker may be published only on workers.dev and caitlyn.holland.vip, not on: ${targets.join(", ") || "nothing"}`
   );
+  const [url] = addresses;
+  assert(url === workerUrl, `The Worker was published on ${url}, which WORKER_URL does not name`);
   assert(
     traffic.length === 1 && traffic[0].versionId === versionId && traffic[0].percentage === 100,
     `Deployment ${deploymentId} does not send all traffic to version ${versionId}`
   );
 
-  const [url] = targets;
-  await verifyHosting({ url, build, fetchImpl, sleep, attempts });
+  const hosting = { build, fetchImpl, sleep, attempts };
+  if (domains.length === 0) await verifyHosting({ url, ...hosting });
+  else {
+    await verifyAddress({ url, ...hosting });
+    await verifyDomain(hosting);
+  }
   return url;
 }
 
@@ -188,16 +224,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       return writeFile(recordFile, `${text}\n`).then(() => text);
     };
     console.log(await record(false));
-    const url = await verifyWorker({ deployment });
+    const url = await verifyWorker({ deployment, workerUrl: process.env.WORKER_URL });
     const text = await record(true);
     console.log(`Verified ${url}`);
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      await appendFile(
-        process.env.GITHUB_STEP_SUMMARY,
-        `### Verified Worker deployment\n\n${url}\n\n\`\`\`json\n${text}\n\`\`\`\n`
-      );
-    }
-    if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `url=${url}\n`);
+    await addSummary(`### Verified Worker deployment\n\n${url}\n\n\`\`\`json\n${text}\n\`\`\`\n`);
+    await setOutputs({ url });
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
