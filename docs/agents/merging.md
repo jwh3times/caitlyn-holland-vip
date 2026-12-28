@@ -64,6 +64,26 @@ required check on the current head reports green, never on a pending or failing 
   workflow on another branch cannot read the key, as it could a repository secret. The environment,
   its policy and the secret are set in repository settings, not in code.
 
+## The Worker
+
+When CI passes on `main`, `deploy-worker.yml` publishes the export that run built to the Worker on
+`workers.dev`. Cloudflare Pages serves the live site, so a red run does not affect it. An automatic
+run with nothing to do (publishing is paused, a newer build has passed, or the Worker already serves
+the same output) ends green, and its summary says why. A failed run's summary says what the Worker
+serves and what to do next.
+
+- **Pause:** open an issue labelled `publishing-paused`. It holds automatic runs and redeploys, also
+  those already waiting, until their upload starts. Never delete the label: without it every
+  publication fails.
+- **Resume:** close the issue, then redeploy. Closing it publishes nothing by itself.
+- **Redeploy** main's newest passed build, even one the Worker already serves:
+  `gh workflow run deploy-worker.yml --ref main -f purpose=redeploy`. It fails while paused.
+- **Recover** an earlier build: pause first, then
+  `gh workflow run deploy-worker.yml --ref main -f purpose=recover -f ci-run=<id>`. The ID is that of
+  the CI run, which the summary of a green `Deploy Worker` run that was cleared to publish names as
+  its candidate. Keep the issue open until a fixed build is on `main`, then resume.
+- **An export is kept for 90 days.** If the newest is gone, run CI by hand on `main` to build one.
+
 ## Dependency pull requests
 
 - **A conflicting group PR showing "Dependabot is rebasing" may be closed and replaced** by a new PR

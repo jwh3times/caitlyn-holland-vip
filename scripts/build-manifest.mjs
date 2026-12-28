@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { access, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { fingerprintExport } from "./export-fingerprint.mjs";
 
 /** Where a deployment publishes its manifest, and the file's name in the export. */
 export const MANIFEST_FILE = "build.json";
@@ -15,6 +16,7 @@ export const MANIFEST_FILE = "build.json";
  * @property {string} buildId unique to this build, so two builds of one commit differ
  * @property {string} builtAt
  * @property {{ id: string, attempt: number }} run the GitHub Actions run
+ * @property {string} fingerprint the same for every build that shows the same site, hosted the same way
  */
 
 /**
@@ -23,9 +25,10 @@ export const MANIFEST_FILE = "build.json";
  * scripts/verify-preview.mjs a preview's.
  * @param {string} exportRoot
  * @param {Record<string, string | undefined>} env
+ * @param {string} [configFile] what the export is published with
  * @returns {Promise<BuildManifest>}
  */
-export async function writeBuildManifest(exportRoot, env) {
+export async function writeBuildManifest(exportRoot, env, configFile = "wrangler.jsonc") {
   const { GITHUB_RUN_ID: id = "", GITHUB_RUN_ATTEMPT: attempt = "" } = env;
   assert(/^\d+$/.test(id), "GITHUB_RUN_ID must name the Actions run");
   assert(/^[1-9]\d*$/.test(attempt), "GITHUB_RUN_ATTEMPT must number the attempt");
@@ -37,6 +40,7 @@ export async function writeBuildManifest(exportRoot, env) {
     buildId: randomUUID(),
     builtAt: new Date().toISOString(),
     run: { id, attempt: Number(attempt) },
+    fingerprint: await fingerprintExport(exportRoot, configFile),
   };
   // wx: an export keeps the identity it was first given.
   await writeFile(join(exportRoot, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`, {

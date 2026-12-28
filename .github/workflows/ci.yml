@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # On main, builds an export for deploy-worker.yml when the last one is no longer kept.
+  workflow_dispatch:
 
 # Least-privilege default token: jobs only read the repo, build, and upload
 # artifacts (artifact upload uses the Actions API, not the contents scope).
@@ -88,7 +90,8 @@ jobs:
       - name: Build project
         run: npm run build
 
-      # worker-preview.yml publishes this export unchanged, and checks which build it is.
+      # worker-preview.yml and deploy-worker.yml publish this export unchanged, and check which build
+      # it is.
       - name: Give the export its identity
         run: node scripts/build-manifest.mjs
 
@@ -103,7 +106,8 @@ jobs:
         with:
           name: static-site
           path: out/
-          retention-days: 7
+          # deploy-worker.yml publishes main's, also to recover an earlier build.
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}
 
   test:
     name: Playwright Tests

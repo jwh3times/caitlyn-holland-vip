@@ -38,8 +38,9 @@
 - `docs/research/*.md` — dated research behind a live decision, never a status report.
   `amend-only`. **When:** the decision it backs, or the evidence it cites, changes.
 - `docs/agents/merging.md` — from open PR to finished merge, including Dependabot group traps.
-  **When:** the merge method, the branch rulesets or a Dependabot grouping changes, or a merge
-  lesson is learned that no check enforces.
+  **When:** the merge method, the branch rulesets, a Dependabot grouping, or how the Worker is
+  published, paused or recovered (`deploy-worker.yml`) changes, or a merge lesson is learned that no
+  check enforces.
 - `docs/agents/dependabot.md` — what reviewing a Dependabot PR takes here, read by the
   `dependabot` skill. **When:** a Dependabot group, the toolchain pin, a CI job, a manifest test in
   `tests/unit/`, or a fix it names changes.
