@@ -110,7 +110,7 @@ edge scripts conflict with them. Stronger script policy should be revisited for 
 together. The policy retains base-URI, object, form, and framing restrictions; inline styles
 remain allowed for theme transitions.
 
-[`deploy-worker.yml`](.github/workflows/deploy-worker.yml) is started by hand. It builds and tests the export, then publishes it to Workers Static Assets at a `workers.dev` address only; Cloudflare Pages keeps serving the live site.
+[`deploy-worker.yml`](.github/workflows/deploy-worker.yml) publishes the export CI built on `main` to Workers Static Assets at a `workers.dev` address only; Cloudflare Pages keeps serving the live site. It runs by itself when CI passes on `main`, and by hand to redeploy the newest build or recover an earlier one. An open issue labelled `publishing-paused` holds it; see [The Worker](docs/agents/merging.md#the-worker) for how to pause, resume, redeploy and recover. [`worker-monitor.yml`](.github/workflows/worker-monitor.yml) checks daily that the Worker still serves the last published build.
 
 [`worker-preview.yml`](.github/workflows/worker-preview.yml) publishes the export CI built for a pull request as a preview on `workers.dev`, on a Worker separate from the one above, and links it in a comment on the pull request. For a fork or Dependabot, a maintainer starts it by hand after reviewing the commit. [`worker-preview-cleanup.yml`](.github/workflows/worker-preview-cleanup.yml) removes the preview when the pull request closes.
 

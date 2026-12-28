@@ -79,6 +79,11 @@ describe("reading a record", () => {
   it.each([
     ["another site", { ...record, build: { ...record.build, site: "holland-vip" } }],
     ["no full commit", { ...record, build: { ...record.build, commit: "main" } }],
+    ["more than a commit", { ...record, build: { ...record.build, commit: "a".repeat(41) } }],
+    [
+      "a commit with a prefix",
+      { ...record, build: { ...record.build, commit: `x${"a".repeat(40)}` } },
+    ],
   ])("refuses a record of %s", (_, changed) => {
     expect(() => readRecord(JSON.stringify(changed))).toThrow("does not name a build");
   });

@@ -51,6 +51,12 @@ describe("build manifest", () => {
     expect(Math.abs(Date.now() - Date.parse(manifest.builtAt))).toBeLessThan(60_000);
   });
 
+  it("takes the repository's own hosting settings when it is given none", async () => {
+    const { fingerprint } = await writeBuildManifest(out, RUN);
+    expect(fingerprint).toBe(await fingerprintExport(out, "wrangler.jsonc"));
+    expect(fingerprint).not.toBe(await fingerprintExport(out, config));
+  });
+
   it("tells two builds of one commit apart", async () => {
     const first = await writeBuildManifest(out, RUN, config);
     await rm(join(out, "build.json"));

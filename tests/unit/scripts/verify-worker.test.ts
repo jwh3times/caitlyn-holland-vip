@@ -1,6 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+import { setTimeout as delay } from "node:timers/promises";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readDeployment, verifyWorker } from "../../../scripts/verify-worker.mjs";
 import { declaredHeaders, WORKERS_DEV } from "./declared-headers";
+
+// The clock the scripts use when they are given none.
+vi.mock("node:timers/promises", () => {
+  const setTimeout = vi.fn(async () => {});
+  return { setTimeout, default: { setTimeout } };
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(delay).mockClear();
+});
 
 const URL_ = "https://caitlyn-holland-vip.example.workers.dev";
 const LIVE = "https://caitlyn.holland.vip";
@@ -119,6 +130,22 @@ describe("Worker deployment verification", () => {
     expect(deployed.sleep).toHaveBeenCalledTimes(4);
   });
 
+  it("gives a deployment three minutes to settle when it is told nothing else", async () => {
+    const previous = { body: JSON.stringify({ ...MANIFEST, buildId: "previous" }) };
+    const wrongAnswers = (count: number) => {
+      let left = count;
+      return site({ "/build.json": () => (left-- > 0 ? previous : {}) });
+    };
+    const verifyByDefault = (deployed: ReturnType<typeof site>) => {
+      vi.stubGlobal("fetch", deployed.fetchImpl);
+      return verifyWorker({ deployment: read(), workerUrl: URL_ });
+    };
+    // Thirty-six tries, five seconds apart, of which the last three must be right.
+    await expect(verifyByDefault(wrongAnswers(33))).resolves.toBe(URL_);
+    expect(vi.mocked(delay).mock.calls).toEqual(Array(35).fill([5000]));
+    await expect(verifyByDefault(wrongAnswers(34))).rejects.toThrow("does not serve build");
+  });
+
   it("starts counting again when the previous build answers between two right answers", async () => {
     const previous = { body: JSON.stringify({ ...MANIFEST, buildId: "previous" }) };
     const answers: Page[] = [{}, {}, previous, {}, {}];
@@ -174,6 +201,17 @@ describe("Worker deployment verification", () => {
     ["is not a manifest", { body: "<h1>Page Not Found</h1>" }],
   ])("fails when the served manifest %s", async (_, page) => {
     await expect(verify(site({ "/build.json": page }))).rejects.toThrow("does not serve build");
+  });
+
+  it("says what answered last in place of the build", async () => {
+    const gone = site({ "/build.json": { status: 404, body: "Not found here" } });
+    await expect(verify(gone)).rejects.toThrow("last wrong answer: HTTP 404 Not found here");
+    const unreachable = site({
+      "/build.json": () => {
+        throw new TypeError("fetch failed");
+      },
+    });
+    await expect(verify(unreachable)).rejects.toThrow("last wrong answer: fetch failed");
   });
 
   it.each(["/", "/__smoke_missing_page__"])("fails when search may index %s", async (path) => {
@@ -232,6 +270,11 @@ describe("Worker deployment verification", () => {
       );
     });
 
+    it("still verifies the workers.dev address", async () => {
+      const indexed = { "/": { headers: { "x-robots-tag": null } } };
+      await expect(verifyRouted(site(indexed, {}, {}))).rejects.toThrow("/ must answer noindex");
+    });
+
     it("fails when the domain is hidden from search", async () => {
       const hidden = { "/": { headers: { "x-robots-tag": "noindex" } } };
       await expect(verifyRouted(site({}, {}, hidden))).rejects.toThrow("must not answer noindex");
@@ -241,7 +284,9 @@ describe("Worker deployment verification", () => {
   it("fails when Wrangler published another address than the designated one", async () => {
     const deployed = site();
     const targets = ["https://caitlyn-holland-vip.other.workers.dev"];
-    await expect(verify(deployed, { output: output({ targets }) })).rejects.toThrow("WORKER_URL");
+    await expect(verify(deployed, { output: output({ targets }) })).rejects.toThrow(
+      `published on ${targets[0]}, which WORKER_URL does not name`
+    );
     expect(deployed.fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -251,6 +296,7 @@ describe("Worker deployment verification", () => {
       "a domain that only starts like the site's",
       [URL_, "caitlyn.holland.vip.example.com (custom domain)"],
     ],
+    ["something after the domain", [URL_, "caitlyn.holland.vip (custom domain) and more"]],
     ["a route in place of a domain", [URL_, "caitlyn.holland.vip/*"]],
     ["two addresses beside the domain", [URL_, URL_, "caitlyn.holland.vip (custom domain)"]],
     ["only the custom domain", ["caitlyn.holland.vip (custom domain)"]],
@@ -259,7 +305,7 @@ describe("Worker deployment verification", () => {
   ])("fails when the deploy reached %s", async (_, targets) => {
     const deployed = site();
     await expect(verify(deployed, { output: output({ targets }) })).rejects.toThrow(
-      "only on workers.dev and caitlyn.holland.vip"
+      `only on workers.dev and caitlyn.holland.vip, not on: ${targets.join(", ") || "nothing"}`
     );
     expect(deployed.fetchImpl).not.toHaveBeenCalled();
   });

@@ -122,6 +122,8 @@ describe("preview export validation", () => {
     ["markup after a time", { builtAt: `${MANIFEST.builtAt}<img src=x>` }],
     ["no fingerprint", { fingerprint: undefined }],
     ["markup after a fingerprint", { fingerprint: `${MANIFEST.fingerprint}<img src=x>` }],
+    ["markup before a fingerprint", { fingerprint: `<img src=x>${MANIFEST.fingerprint}` }],
+    ["part of a fingerprint", { fingerprint: MANIFEST.fingerprint.slice(1) }],
     ["markup in place of a time", { builtAt: "[now](https://example.com)" }],
     ["a field of its own", { note: "hello" }],
   ])("refuses an identity that claims %s", async (_, change) => {

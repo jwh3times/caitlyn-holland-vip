@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fingerprintExport } from "../../../scripts/export-fingerprint.mjs";
 import {
@@ -10,6 +11,16 @@ import {
   decidePublication,
   readIdentity,
 } from "../../../scripts/publish-gate.mjs";
+
+// The clock the scripts use when they are given none.
+vi.mock("node:timers/promises", () => {
+  const setTimeout = vi.fn(async () => {});
+  return { setTimeout, default: { setTimeout } };
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(delay).mockClear();
+});
 
 const COMMIT = "a".repeat(40);
 const RUN = 7012345678;
@@ -115,7 +126,8 @@ describe("choosing the build to publish", () => {
   });
 
   it("refuses a run that is not an ID, and a purpose it does not know", async () => {
-    await expect(choose("recover", "../../labels")).rejects.toThrow("by its ID");
+    for (const id of ["../../labels", `${RUN}/jobs`, `x${RUN}`])
+      await expect(choose("recover", id)).rejects.toThrow("by its ID");
     await expect(choose("routine", "")).rejects.toThrow("by its ID");
     await expect(choose("rollback" as Purpose, String(RUN))).rejects.toThrow("purpose");
   });
@@ -208,7 +220,9 @@ describe("deciding whether to publish", () => {
   it.each<Purpose>(["routine", "redeploy", "recover"])(
     "refuses a %s when the pause label is gone, since no pause could be seen",
     async (purpose) => {
-      await expect(decide(purpose, { label: null })).rejects.toThrow("label is missing");
+      await expect(decide(purpose, { label: null })).rejects.toThrow(
+        /label is missing.*Create it again/
+      );
     }
   );
 });
@@ -222,6 +236,16 @@ describe("reading what an address serves", () => {
       },
       sleep: async () => {},
     });
+
+  it("asks over the network, and again after a passing failure, when given nothing else", async () => {
+    const answers = [new Response("", { status: 503 }), Response.json(build())];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => answers.shift())
+    );
+    expect(await readIdentity("https://x.example.workers.dev")).toEqual(build());
+    expect(delay).toHaveBeenCalledTimes(1);
+  });
 
   it("returns the served identity", async () => {
     expect(await read(() => Response.json(build()))).toEqual(build());
@@ -273,12 +297,15 @@ describe("comparing the export with the live build", () => {
     const live = build({ commit: "c".repeat(40), fingerprint: "2".repeat(64) });
     const { publish, report } = await compare(live);
     expect(publish).toBe(true);
+    expect(report).toContain("Cleared to publish");
     expect(report).toContain(COMMIT);
     expect(report).toContain("c".repeat(40));
   });
 
   it("skips a build the Worker already serves", async () => {
-    expect((await compare(build())).publish).toBe(false);
+    const { publish, report } = await compare(build());
+    expect(publish).toBe(false);
+    expect(report).toContain("Not published: the Worker already serves this output.");
   });
 
   it.each([

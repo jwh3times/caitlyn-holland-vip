@@ -30,7 +30,7 @@ describe("export fingerprint", () => {
     const root = join(folder, String(++exports));
     const all = {
       "index.html": `<h1>Caitlyn</h1><script src="/_next/static/${id}/_buildManifest.js"></script>`,
-      "index.txt": `0:{"b":"${id}"}`,
+      "index.txt": `0:{"b":"${id}"}\n1:{"b":"${id}"}`,
       [`_next/static/${id}/_buildManifest.js`]: "self.__BUILD_MANIFEST={}",
       "_next/static/chunks/app.js": "console.log(1)",
       "sitemap.xml": `<url><loc>https://caitlyn.holland.vip</loc><lastmod>${lastmod}</lastmod></url>`,
@@ -62,6 +62,7 @@ describe("export fingerprint", () => {
     ["a page's words", { files: { "about.html": "<h1>About</h1>" } }],
     ["a script", { files: { "_next/static/chunks/app.js": "console.log(2)" } }],
     ["the headers", { files: { _headers: "/*\n  X-Frame-Options: DENY" } }],
+    ["a page's own build.json", { files: { "notes/build.json": "{}" } }],
     ["the hosting settings", { config: '{ "name": "caitlyn-holland-vip", "routes": [] }' }],
     ["a sitemap address", { files: { "sitemap.xml": "<url><loc>https://other</loc></url>" } }],
   ])("changes with %s", async (_, change) => {

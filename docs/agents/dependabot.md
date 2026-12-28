@@ -46,10 +46,11 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
 - `.github/workflows/ci.yml` and `dependency-review.yml`, which run on PRs: the `with:` inputs of
   `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `actions/cache` and
   `actions/dependency-review-action` (`fail-on-severity: high`). `version.yml`, `smoke.yml`,
-  `deploy-worker.yml`, `worker-preview.yml` and `worker-preview-cleanup.yml` never run a PR's own
-  copy, so its bump is not tested in them. `actions/create-github-app-token` appears only in
-  `version.yml`, and `actions/download-artifact` only in `deploy-worker.yml` and
-  `worker-preview.yml`, which gives it `run-id` and `github-token` to read another run's artifact.
+  `deploy-worker.yml`, `worker-monitor.yml`, `worker-preview.yml` and `worker-preview-cleanup.yml`
+  never run a PR's own copy, so its bump is not tested in them. `actions/create-github-app-token`
+  appears only in `version.yml`, and `actions/download-artifact` only in `deploy-worker.yml`,
+  `worker-monitor.yml` and `worker-preview.yml`, which give it `run-id` and `github-token` to read
+  another run's artifact; `worker-monitor.yml` also names one by `artifact-ids`.
   Every action is pinned to a commit SHA with its version in a trailing comment.
 - `next.config.ts`: `output: "export"`, `images.unoptimized`, `agentRules: false`,
   `experimental.agentUpgrade: false` (an experimental option a `next` bump may rename), and the
@@ -68,6 +69,9 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   through `wrangler`'s `createTestHarness`; `scripts/verify-worker.mjs` reads the output of
   `wrangler deploy` and `wrangler deployments status --json`, which only `deploy-worker.yml` runs,
   and `scripts/verify-preview.mjs` that of `wrangler preview`, which only `worker-preview.yml` runs.
+- `scripts/export-fingerprint.mjs`, which `Build & Lint` runs through `scripts/build-manifest.mjs`:
+  it finds the build ID in the path of Next.js's `_buildManifest.js`, so a Next.js bump that moves
+  that file fails there.
 - `scripts/validate-preview-export.mjs`: the file types a preview may hold. A Next.js bump whose
   export adds another fails its preview.
 - `vitest.config.ts`, `vitest.setup.ts`, `playwright.config.ts`, `tsconfig.json`, `.prettierrc`.
@@ -101,7 +105,9 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
 - ESLint is not a direct dependency, so Dependabot opens no ESLint PR; a major of it reaches the
   tree only through `@next/eslint-plugin-next`.
 - Every job runs on `ubuntu-latest`. A PR's CI never runs `version.yml`, `smoke.yml`,
-  `deploy-worker.yml`, `worker-preview.yml` or `worker-preview-cleanup.yml`.
+  `deploy-worker.yml`, `worker-monitor.yml`, `worker-preview.yml` or `worker-preview-cleanup.yml`.
+- Merging a bump publishes the Worker by itself only when the export or `wrangler.jsonc` changed. A
+  Wrangler bump alone changes neither, so the next publication is the first to upload with it.
 - A Dependabot PR gets a Worker preview only when a maintainer starts `worker-preview.yml` by hand
   (`AGENTS.md`). The preview shows the export the PR's CI built, published with `main`'s Wrangler and
   actions, so it is no evidence for a bump of either.
@@ -136,7 +142,7 @@ bundles npm 11, which CI and Cloudflare Pages use, and both lines write the same
   the evidence.
 
 - **GitHub Actions major:** CI is the gate for `ci.yml` and `dependency-review.yml`; read the
-  inputs `version.yml`, `smoke.yml`, `deploy-worker.yml`, `worker-preview.yml` and
-  `worker-preview-cleanup.yml` use by hand. A Node-runtime or runner-version bump alone is not a
-  break. NEEDS EFFORT only when a removed or renamed input, or a changed default, reaches a `with:`
-  use; name the step.
+  inputs `version.yml`, `smoke.yml`, `deploy-worker.yml`, `worker-monitor.yml`,
+  `worker-preview.yml` and `worker-preview-cleanup.yml` use by hand. A Node-runtime or
+  runner-version bump alone is not a break. NEEDS EFFORT only when a removed or renamed input, or a
+  changed default, reaches a `with:` use; name the step.

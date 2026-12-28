@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addSummary, setOutputs } from "../../../scripts/step-output.mjs";
 
 describe("what a step hands to GitHub Actions", () => {
@@ -12,7 +12,18 @@ describe("what a step hands to GitHub Actions", () => {
     folder = await mkdtemp(join(tmpdir(), "step-output-"));
     file = join(folder, "file");
   });
-  afterEach(() => rm(folder, { recursive: true, force: true }));
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await rm(folder, { recursive: true, force: true });
+  });
+
+  it("uses the files Actions names in the environment", async () => {
+    vi.stubEnv("GITHUB_OUTPUT", file);
+    vi.stubEnv("GITHUB_STEP_SUMMARY", file);
+    await setOutputs({ publish: true });
+    await addSummary("### One\n");
+    expect(await readFile(file, "utf8")).toBe("publish=true\n### One\n");
+  });
 
   it("adds outputs to those already set, one to a line", async () => {
     await setOutputs({ publish: false }, { GITHUB_OUTPUT: file });
@@ -21,9 +32,10 @@ describe("what a step hands to GitHub Actions", () => {
   });
 
   it("refuses an output that would set another one", async () => {
-    await expect(
-      setOutputs({ commit: "abc\npublish=true" }, { GITHUB_OUTPUT: file })
-    ).rejects.toThrow("commit");
+    for (const end of ["\n", "\r", "\r\n"])
+      await expect(
+        setOutputs({ commit: `abc${end}publish=true` }, { GITHUB_OUTPUT: file })
+      ).rejects.toThrow("commit");
   });
 
   it("adds to the run's summary", async () => {

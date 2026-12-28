@@ -47,13 +47,22 @@ describe("reporting a decision", () => {
     expect(report).toContain("| Live on the Worker | unknown | unknown | unknown |");
   });
 
-  it("does not repeat markup an address answered in place of an identity", () => {
-    const strange = { ...live, commit: "<img src=x>", buildId: "a | b", run: null };
+  it.each([
+    ["in place of", () => "<img src=x>"],
+    ["after", (value: string) => `${value}<img src=x>`],
+    ["before", (value: string) => `<img src=x>${value}`],
+  ])("does not repeat markup an address answered %s an identity", (_, change) => {
+    const strange = {
+      ...live,
+      commit: change(live.commit),
+      buildId: change(live.buildId),
+      run: { id: change(live.run.id), attempt: 1 },
+    };
     const report = decisionReport({
       decision: { publish: true },
       candidate,
       build,
-      live: strange as unknown as typeof live,
+      live: strange,
     });
     expect(report).toContain("| Live on the Worker | unknown | unknown | unknown |");
   });
@@ -65,6 +74,69 @@ describe("reporting a failure", () => {
   const recovering = (outcomes: Record<string, string>) =>
     failureReport({ steps: steps(outcomes), purpose: "recover" }).text;
   const passed = { export: "success", decision: "success" };
+  const live = { ...passed, deploy: "success", verify: "failure" };
+
+  // What a maintainer follows, in this order, whatever the exact words.
+  const READ = /^Read the failed step/;
+  const REDEPLOY = /start \*\*Deploy Worker\*\* on `main` with the purpose \*\*redeploy\*\*/;
+  const SAME = /start \*\*Deploy Worker\*\* .* \*\*recover\*\* and the same CI run/;
+  const PAUSE = /at fault, open an issue labelled `publishing-paused`/;
+  const KEEP_PAUSED = /Leave the `publishing-paused` issue open/;
+  const RECOVER = /^Start \*\*Deploy Worker\*\* .* \*\*recover\*\* .* an earlier build that passed/;
+  const RESUME = /close the issue and start .*\*\*redeploy\*\*.*Closing it publishes nothing/;
+  const MONITOR = /^Run \*\*Worker Monitor\*\*/;
+
+  it.each([
+    ["nothing was published", {}, { export: "failure" }, [/fix the cause on `main`/, REDEPLOY]],
+    [
+      "the export is gone",
+      {},
+      { download: "failure" },
+      [/no longer kept, run \*\*CI\*\* on `main`/, READ, REDEPLOY],
+    ],
+    ["the upload failed", {}, { ...passed, deploy: "failure" }, [MONITOR, REDEPLOY]],
+    ["the live build failed a check", {}, live, [READ, PAUSE, RECOVER, RESUME]],
+    ["a recovery never began", { purpose: "recover" }, { export: "failure" }, [KEEP_PAUSED, SAME]],
+    [
+      "the export to recover is gone",
+      { purpose: "recover" },
+      { download: "failure" },
+      [/no longer kept, choose another build in step 3/, KEEP_PAUSED, SAME],
+    ],
+    [
+      "a recovery's upload failed",
+      { purpose: "recover" },
+      { ...passed, deploy: "failure" },
+      [MONITOR, KEEP_PAUSED, SAME],
+    ],
+    [
+      "the recovered build failed a check",
+      { purpose: "recover" },
+      live,
+      [READ, KEEP_PAUSED, RECOVER, RESUME],
+    ],
+    [
+      "the monitor failed",
+      {},
+      { record: "success", monitor: "failure" },
+      [MONITOR, REDEPLOY, PAUSE, RECOVER, RESUME],
+    ],
+  ])("lists every step to take, in order, when %s", (_, options, outcomes, expected) => {
+    const { text } = failureReport({ steps: steps(outcomes), ...options });
+    const actions = text.split("\n").filter((line) => /^\d+\. /.test(line));
+    expect(actions.map((line) => line.split(". ")[0])).toEqual(expected.map((_, i) => `${i + 1}`));
+    expect(actions.map((line) => line.replace(/^\d+\. /, ""))).toEqual(
+      expected.map((pattern) => expect.stringMatching(pattern))
+    );
+  });
+
+  // An automatic run has no purpose, which Actions passes on as an empty one.
+  it.each(["", "redeploy"])("treats the purpose '%s' as no recovery", (purpose) => {
+    for (const outcomes of [{ export: "failure" }, { ...passed, deploy: "failure" }, live])
+      expect(failureReport({ steps: steps(outcomes), purpose })).toEqual(
+        failureReport({ steps: steps(outcomes) })
+      );
+  });
 
   it.each([
     ["choosing the build", { candidate: "failure" }],
