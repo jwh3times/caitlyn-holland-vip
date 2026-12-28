@@ -80,6 +80,8 @@ describe("reporting a failure", () => {
   const READ = /^Read the failed step/;
   const REDEPLOY = /start \*\*Deploy Worker\*\* on `main` with the purpose \*\*redeploy\*\*/;
   const SAME = /start \*\*Deploy Worker\*\* .* \*\*recover\*\* and the same CI run/;
+  const ANOTHER =
+    /start \*\*Deploy Worker\*\* .* \*\*recover\*\* and the ID of a CI run that passed on `main`/;
   const PAUSE = /at fault, open an issue labelled `publishing-paused`/;
   const KEEP_PAUSED = /Leave the `publishing-paused` issue open/;
   const RECOVER = /^Start \*\*Deploy Worker\*\* .* \*\*recover\*\* .* an earlier build that passed/;
@@ -97,11 +99,18 @@ describe("reporting a failure", () => {
     ["the upload failed", {}, { ...passed, deploy: "failure" }, [MONITOR, REDEPLOY]],
     ["the live build failed a check", {}, live, [READ, PAUSE, RECOVER, RESUME]],
     ["a recovery never began", { purpose: "recover" }, { export: "failure" }, [KEEP_PAUSED, SAME]],
+    // The CI run it was given may be what was refused.
+    [
+      "no build could be chosen to recover",
+      { purpose: "recover" },
+      { candidate: "failure" },
+      [KEEP_PAUSED, ANOTHER],
+    ],
     [
       "the export to recover is gone",
       { purpose: "recover" },
       { download: "failure" },
-      [/no longer kept, choose another build in step 3/, KEEP_PAUSED, SAME],
+      [/no longer kept, choose another build in step 3/, KEEP_PAUSED, ANOTHER],
     ],
     [
       "a recovery's upload failed",

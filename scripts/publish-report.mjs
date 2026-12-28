@@ -85,8 +85,12 @@ export function failureReport({ steps, purpose }) {
   const operation =
     failed?.[1] ?? (published === "success" ? "keeping the record" : "preparing the job");
   const recovering = purpose === "recover";
+  // The CI run it was given may be the wrong one, or have no export left.
+  const build = ["candidate", "download"].includes(failed?.[0])
+    ? "the ID of a CI run that passed on `main`"
+    : "the same CI run";
   const again = recovering
-    ? "start **Deploy Worker** on `main` with the purpose **recover** and the same CI run"
+    ? `start **Deploy Worker** on \`main\` with the purpose **recover** and ${build}`
     : REDEPLOY;
 
   let state;
