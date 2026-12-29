@@ -2,6 +2,7 @@
 
 ## Doc map
 
+- `preview-check.md` — temporary instructions for verifying a fork preview. Remove on cleanup.
 - `AGENTS.md` — the canonical guide every coding agent reads: commands, testing layers, CI/CD,
   architecture, theme system, styling rules, agent configuration. It describes what is implemented.
   **When:**
