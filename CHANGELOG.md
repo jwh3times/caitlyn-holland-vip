@@ -12,6 +12,12 @@ merge mints.
 
 No unreleased changes.
 
+## [1.19.16] - 2027-01-01
+
+### Changed
+
+- chore(deps-dev): bump `oxlint` from `1.99.0` to `1.100.0` in the npm-minor-and-patch group (#406)
+
 ## [1.19.15] - 2026-12-28
 
 ### Changed
